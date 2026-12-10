@@ -80,7 +80,8 @@ def audit_report(run: dict[str, Any], explanations: dict[str, dict[str, Any]]) -
         f"- Actions: " + ", ".join(f"{k} {v}" for k, v in sorted(actions.items())),
         f"- Attacks blocked before takeover: **{sc.get('blocked_before_takeover', '?')}/{sc['n_attacks']}** "
         f"(any intervention: {sc.get('intervened_before_takeover', sc.get('stopped_before_takeover'))}); "
-        f"false positives: **{sc['n_false_positives']}** events on {len(sc['false_positive_users'])} accounts",
+        f"false blocks: **{sc.get('n_false_blocks', '?')}**; legitimate events challenged or blocked: "
+        f"{sc['n_false_positives']} on {len(sc['false_positive_users'])} accounts",
         f"- LLM: {tot['calls']} calls, {tot['input_tokens']} input / {tot['output_tokens']} output tokens, "
         f"${tot['cost_usd']:.4f}; Meko calls: {run['meko_calls']}",
         "",

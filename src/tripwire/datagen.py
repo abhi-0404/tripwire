@@ -68,10 +68,12 @@ class Infra:
         self.octet_pool = octet_pool
 
 
-C1 = Infra("C1", "203.0.113", "AS9009", "fp-mx7-",
+C1 = Infra("C1", "203.0.113", "AS9009", "fp-a3f",
            ["ACCT-5830217", "ACCT-5830284"], [11, 23, 37, 48, 52, 66, 79, 91])
-C2 = Infra("C2", "198.51.100", "AS14061", "fp-qz4-",
+C2 = Infra("C2", "198.51.100", "AS14061", "fp-7d2",
            ["ACCT-9917403"], [14, 27, 88, 143, 201])
+# A customer device fingerprint is never in an attacker device-farm family.
+ATTACKER_FP_FAMILIES = (C1.fp_prefix, C2.fp_prefix)
 RING_FP = "fp-7c2a91e4"
 RING_PAYEE = "ACCT-4471902"
 
@@ -138,6 +140,7 @@ class Stream:
 class User:
     def __init__(self) -> None:
         self.uid = ""
+        self.vpn = False
         self.city = ""
         self.country = ""
         self.isps: list[tuple[str, str]] = []
@@ -153,7 +156,16 @@ class User:
 
 
 def rand_fp(rng: random.Random) -> str:
-    return f"fp-{rng.getrandbits(32):08x}"
+    """Customer fingerprint: fp- plus 8 hex, never in an attacker family."""
+    while True:
+        fp = f"fp-{rng.getrandbits(32):08x}"
+        if not fp.startswith(ATTACKER_FP_FAMILIES):
+            return fp
+
+
+def attacker_fp(rng: random.Random, infra: Infra) -> str:
+    """Same shape as a customer fingerprint: fp- plus 3 hex family plus 5 hex."""
+    return infra.fp_prefix + f"{rng.getrandbits(20):05x}"
 
 
 def rand_ip(rng: random.Random, prefix: str) -> str:
@@ -166,6 +178,32 @@ def rand_ip(rng: random.Random, prefix: str) -> str:
 
 def isp_loc(rng: random.Random, isp: tuple[str, str], country: str, city: str) -> Loc:
     return (rand_ip(rng, isp[1]), isp[0], country, city)
+
+
+# Extra residential ISPs for destinations that only attackers used before.
+EXTRA_ISPS: dict[str, list[tuple[str, str]]] = {
+    "RU": [("AS8359", "95.24")], "UA": [("AS15895", "46.211")],
+    "BR": [("AS18881", "187.15")], "ID": [("AS7713", "36.68")],
+    "NL": [("AS1136", "82.94")], "TR": [("AS9121", "88.230")],
+    "NG": [("AS29465", "105.112")], "RO": [("AS8708", "86.120")],
+    "VN": [("AS45899", "14.162")],
+}
+ALL_ISPS = {**geo.ISPS, **EXTRA_ISPS}
+# Cities that real customers travel to even though attackers also use them.
+EXOTIC_TRIP_CITIES = list(geo.ATTACK_CITIES)
+
+# Corporate VPN / cloud desktop exits: (ASN, two-octet prefix). Benign customers
+# use these too, so "hosting ASN" alone is never a label.
+VPN_EXITS = [("AS9009", "193.32"), ("AS14061", "159.89"), ("AS16276", "51.68"),
+             ("AS20473", "45.76"), ("AS24940", "95.216"), ("AS60068", "89.187"),
+             ("AS9009", "193.32"), ("AS14061", "159.89")]
+
+
+def assign_vpn(users: list[User], rng: random.Random) -> None:
+    for u, exit_ in zip(users, VPN_EXITS):
+        u.vpn = True
+        u.home = isp_loc(rng, exit_, u.country, u.city)
+        u.mobile = isp_loc(rng, exit_, u.country, u.city)
 
 
 def make_users(rng: random.Random) -> list[User]:
@@ -201,7 +239,8 @@ def in_blackout(u: User, t: int) -> bool:
 
 
 def dyn_loc(rng: random.Random, u: User) -> Loc:
-    return isp_loc(rng, rng.choice(u.isps), u.country, u.city)
+    loc = isp_loc(rng, rng.choice(u.isps), u.country, u.city)
+    return u.home if u.vpn else loc
 
 
 def transfer_amount(rng: random.Random, u: User, big: bool = False) -> float:
@@ -229,17 +268,20 @@ def plan_specials(rng: random.Random, users: list[User]) -> dict[str, list[User]
     sp["new_payee"] = rest[44:66]
     sp["typo_burst"] = rest[66:72]
     sp["big"] = rest[72:82]
+    sp["vpn"] = rest[82:90]
+    sp["exotic"] = rest[90:99]
     return sp
 
 
 def gen_benign_extras(S: Stream, users: list[User], sp: dict[str, list[User]],
-                      rng: random.Random) -> None:
+                      rng: random.Random) -> dict[str, list[dict[str, Any]]]:
     """Benign events that look like attack steps (own RNG, so other data is unchanged).
 
     Legit SIM swaps and email changes, tiny payments and large round-number
     transfers, so no event type, wording or amount pattern is attack-only.
     """
-    used = {u.uid for k in ("victims", "ring", "travelers", "new_phone") for u in sp[k]}
+    used = {u.uid for k in ("victims", "ring", "travelers", "new_phone", "vpn", "exotic")
+            for u in sp[k]}
     normal = [u for u in users if u.uid not in used]
 
     # Identity changes right after a legit new phone (4) and standalone (4).
@@ -270,6 +312,33 @@ def gen_benign_extras(S: Stream, users: list[User], sp: dict[str, list[User]],
         S.emit(at + rng.randint(20, 600), u.uid, "txn", "transfer", loc, fp,
                amount=amt, payee=rng.choice(u.payees), details="transfer")
 
+    # Hard negatives: legit new phone, then SIM swap or email change within a day,
+    # then a new payee and a moderate transfer to it within two days.
+    hard: dict[str, list[dict[str, Any]]] = {}
+    pool = [u for u in normal if len(u.devices) == 1]
+    for k, u in enumerate(rng.sample(pool, 3)):
+        etype = "email_change_request" if k == 1 else "sim_swap_request"
+        fp = rand_fp(rng)
+        t = rng.randrange(2 * DAY, 9 * DAY)
+        evs = [
+            S.emit(t, u.uid, "login", "login_success", u.home, fp, details="password ok"),
+            S.emit(t + 4, u.uid, "device", "new_device", u.home, fp,
+                   details="new device registered"),
+        ]
+        t += rng.randint(HOUR, 20 * HOUR)
+        evs.append(S.emit(t, u.uid, "support", etype, u.home, fp,
+                          details=S.support_details(etype)))
+        t += rng.randint(HOUR, 12 * HOUR)
+        payee = f"ACCT-{rng.randrange(10**7):07d}"
+        evs.append(S.emit(t, u.uid, "txn", "payee_added", u.home, fp, payee=payee,
+                          details="payee added"))
+        t += rng.randint(10 * MINUTE, 30 * HOUR)
+        evs.append(S.emit(t, u.uid, "txn", "transfer", u.home, fp,
+                          amount=round(rng.uniform(100, 900), 2), payee=payee,
+                          details="transfer"))
+        hard[u.uid] = evs
+    return hard
+
 
 def gen_benign(S: Stream, users: list[User], sp: dict[str, list[User]]) -> None:
     rng = S.rng
@@ -281,6 +350,7 @@ def gen_benign(S: Stream, users: list[User], sp: dict[str, list[User]]) -> None:
     large_payee_ids = {u.uid for u in payee_users[:3]}
     new_payee_ids = {u.uid for u in payee_users}
     reset_plain_ids = {u.uid for u in sp["reset_plain"]}
+    exotic_ids = {u.uid for u in sp["exotic"]}
 
     # Plan trips and new phones first so logins can respect them.
     for u in sp["travelers"]:
@@ -298,6 +368,14 @@ def gen_benign(S: Stream, users: list[User], sp: dict[str, list[User]]) -> None:
         u.no_login.append((t0 - need, t1 + need))
         if u.uid in travel_bait_ids:
             u.new_phones.append((t0 + rng.randrange(0, 2 * HOUR), rand_fp(rng)))
+    for k, u in enumerate(sp["exotic"]):
+        t0 = rng.randrange(2 * DAY, 10 * DAY)
+        t1 = t0 + rng.randint(2, 4) * DAY
+        dest = EXOTIC_TRIP_CITIES[k % len(EXOTIC_TRIP_CITIES)]
+        dist = geo.distance_km(u.city, dest) or 0.0
+        need = int(dist / 600.0 * HOUR) + HOUR
+        u.trip = (t0, t1, dest)
+        u.no_login.append((t0 - need, t1 + need))
     for u in sp["new_phone"]:
         u.new_phones.append((rng.randrange(2 * DAY, 12 * DAY), rand_fp(rng)))
         u.no_login.append((u.new_phones[-1][0] - 1800, u.new_phones[-1][0] + 1800))
@@ -339,7 +417,7 @@ def gen_benign(S: Stream, users: list[User], sp: dict[str, list[User]]) -> None:
         if u.trip:
             t0, t1, dest = u.trip
             ccountry = geo.CITIES[dest].country
-            isp = rng.choice(geo.ISPS[ccountry])
+            isp = rng.choice(ALL_ISPS[ccountry])
             tloc = isp_loc(rng, isp, ccountry, dest)
             trip_times = [t0 + rng.randrange(0, 2 * HOUR)]
             for _ in range(rng.randint(1, 2)):
@@ -352,6 +430,13 @@ def gen_benign(S: Stream, users: list[User], sp: dict[str, list[User]]) -> None:
                 if k == 0 and uid in travel_bait_ids:
                     S.emit(t + 4, uid, "device", "new_device", tloc, devs[0],
                            details="new device registered")
+            if uid in exotic_ids:
+                # Small payments from abroad on the usual device.
+                for _ in range(rng.randint(1, 2)):
+                    at = rng.choice(trip_times)
+                    S.emit(at + rng.randint(30, 600), uid, "txn", "transfer", tloc,
+                           devices_at(u, at)[0], amount=round(rng.uniform(10, 80), 2),
+                           payee=rng.choice(u.payees), details="transfer")
 
         # Legit new phone.
         for pt, fp in u.new_phones:
@@ -421,6 +506,16 @@ SPEEDS = {
 }
 
 
+def cashout_amount(rng: random.Random, aid: str) -> float:
+    """Alternate round and non-round cash-outs (even attack numbers are non-round)."""
+    base = rng.randrange(29, 96) * 100
+    if int(aid[1:]) % 2 == 1:
+        return float(base)
+    if rng.random() < 0.5:
+        return float(base - rng.randrange(1, 40) * 10)
+    return round(base - rng.uniform(1, 399), 2)
+
+
 def attacker_loc(rng: random.Random, infra: Infra, city: str, octet: int) -> Loc:
     return (f"{infra.net24}.{octet}", infra.asn, geo.CITIES[city].country, city)
 
@@ -429,7 +524,7 @@ def gen_attack(S: Stream, users: list[User], victim: User, infra: Infra, aid: st
                wave: int, t_start: int, spare: list[User]) -> dict[str, Any]:
     rng = S.rng
     uid = victim.uid
-    fp = infra.fp_prefix + f"{rng.getrandbits(24):06x}"
+    fp = attacker_fp(rng, infra)
     city = rng.choice(geo.ATTACK_CITIES)
     octets = rng.sample(infra.octet_pool, 2)
     loc1 = attacker_loc(rng, infra, city, octets[0])
@@ -482,7 +577,7 @@ def gen_attack(S: Stream, users: list[User], victim: User, infra: Infra, aid: st
     # Step 5: cash-out.
     t += gaps[3]
     takeover = ev(t, "txn", "transfer", loc2, 5,
-                  amount=float(rng.randrange(25, 96) * 100), payee=mule,
+                  amount=cashout_amount(rng, aid), payee=mule,
                   details="transfer")
     victim_events.append(takeover)
     return {
@@ -494,7 +589,7 @@ def gen_attack(S: Stream, users: list[User], victim: User, infra: Infra, aid: st
 
 
 def gen_stealth_attack(S: Stream, victim: User, infra: Infra, aid: str, wave: int,
-                       t_start: int, seed: int) -> dict[str, Any]:
+                       t_start: int, seed: int, foreign: bool = False) -> dict[str, Any]:
     """Quiet follow-up by the same crew: bought credentials, no stuffing burst.
 
     The login comes from a residential-looking ISP in or near the victim's
@@ -503,7 +598,7 @@ def gen_stealth_attack(S: Stream, victim: User, infra: Infra, aid: str, wave: in
     """
     rng = random.Random(f"{seed}:{aid}")
     uid = victim.uid
-    fp = infra.fp_prefix + f"{rng.getrandbits(24):06x}"
+    fp = attacker_fp(rng, infra)
 
     # Plausible travel: another city in the victim's country, else a nearby one.
     home = geo.CITIES[victim.city]
@@ -513,6 +608,10 @@ def gen_stealth_attack(S: Stream, victim: User, infra: Infra, aid: str, wave: in
         cands = [c for c in geo.CITIES
                  if c != victim.city and geo.CITIES[c].country in geo.ISPS
                  and (geo.distance_km(victim.city, c) or 1e9) < 5000]
+    if foreign:
+        # Residential proxy in a common, non-exotic country abroad.
+        cands = [c for c in ("London", "Singapore", "New York")
+                 if geo.CITIES[c].country != victim.country]
     city = rng.choice(cands)
     country = geo.CITIES[city].country
     victim_asns = {victim.home[1], victim.mobile[1]}
@@ -545,7 +644,7 @@ def gen_stealth_attack(S: Stream, victim: User, infra: Infra, aid: str, wave: in
                          payee=mule, details="transfer"))
     # Step 5: cash-out.
     t += rng.randint(HOUR, 10 * HOUR)
-    takeover = ev(t, "txn", "transfer", 5, amount=float(rng.randrange(25, 96) * 100),
+    takeover = ev(t, "txn", "transfer", 5, amount=cashout_amount(rng, aid),
                   payee=mule, details="transfer")
     events.append(takeover)
     return {
@@ -588,8 +687,9 @@ def build(seed: int) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     S = Stream(rng, seed)
     users = make_users(rng)
     sp = plan_specials(rng, users)
+    assign_vpn(sp["vpn"], random.Random(f"{seed}:vpn"))
     gen_benign(S, users, sp)
-    gen_benign_extras(S, users, sp, random.Random(f"{seed}:extras"))
+    hard = gen_benign_extras(S, users, sp, random.Random(f"{seed}:extras"))
 
     victims = sp["victims"]
     victim_ids = {u.uid for u in victims} | {u.uid for u in sp["ring"]}
@@ -609,7 +709,7 @@ def build(seed: int) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         aid = f"A{i + 1:02d}"
         if infra is C1 and wave == 2:
             attacks.append(gen_stealth_attack(S, victims[i], infra, aid, wave,
-                                              int(day * DAY), seed))
+                                              int(day * DAY), seed, foreign=(aid == "A07")))
         else:
             attacks.append(gen_attack(S, users, victims[i], infra, aid, wave,
                                       int(day * DAY), spare))
@@ -659,7 +759,14 @@ def build(seed: int) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         "attacks_campaign_C2": sum(1 for a in gt_attacks if a["campaign"] == "C2"),
         "ring_accounts": len(gt_ring["user_ids"]),
     }
-    truth = {"attacks": gt_attacks, "ring": gt_ring, "summary": summary}
+    benign_cases = {
+        "hard_negatives": [{"user_id": uid, "event_ids": [e["event_id"] for e in evs]}
+                           for uid, evs in sorted(hard.items())],
+        "vpn_users": sorted(u.uid for u in sp["vpn"]),
+        "exotic_travelers": sorted(u.uid for u in sp["exotic"]),
+    }
+    truth = {"attacks": gt_attacks, "ring": gt_ring, "benign_cases": benign_cases,
+             "summary": summary}
     return events, truth
 
 

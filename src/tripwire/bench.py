@@ -51,7 +51,8 @@ def metrics(res: dict[str, Any]) -> dict[str, Any]:
         "mean_first_block_step": sum(steps) / max(1, len(steps)),
         "wave2_mean_first_block_step": (sum(wave2) / len(wave2)) if wave2 else None,
         "false_positives": res["score"]["n_false_positives"],
-        "false_blocks": res["score"].get("n_false_blocks", 0),
+        "replay_misses": res.get("replay_misses"),
+        "false_blocks": res["score"].get("n_false_blocks"),  # None for runs scored before the split
     }
 
 
@@ -64,6 +65,8 @@ def agg(xs: list[float | None]) -> dict[str, float | None]:
 
 async def bench(replay_from: str, n: int, modes: list[str]) -> dict[str, Any]:
     recorded = json.loads((RUNS_DIR / f"{replay_from}.json").read_text(encoding="utf-8"))
+    if recorded.get("aborted"):
+        raise SystemExit(f"{replay_from} aborted early ({recorded['aborted']}); record a complete shared run first")
     users = set(recorded["users"]) if recorded.get("users") else None
     per_mode: dict[str, list[dict[str, Any]]] = {m: [] for m in modes}
     stopped = None
@@ -127,7 +130,9 @@ def markdown(b: dict[str, Any]) -> str:
     out = [f"| Metric | {' | '.join(modes)} |", f"|---|{'---|' * len(modes)}"]
     out += [f"| {name} | {' | '.join(f(m) for m in modes)} |" for name, f in rows]
     red = ""
-    if "broadcast" in s and "replay" in s and s["replay"]["context_tokens_mean"]["mean"]:
+    def ok(m: str, k: str) -> bool:
+        return m in s and bool(s[m][k]["mean"])
+    if all(ok(m, k) for m in ("broadcast", "replay") for k in ("context_tokens_mean", "total_tokens")):
         factor = s["broadcast"]["context_tokens_mean"]["mean"] / s["replay"]["context_tokens_mean"]["mean"]
         tot = s["broadcast"]["total_tokens"]["mean"] / s["replay"]["total_tokens"]["mean"]
         red = (f"\nContext reduction factor (broadcast / Meko retrieval): **{factor:.1f}x** per decision; "
@@ -136,7 +141,7 @@ def markdown(b: dict[str, Any]) -> str:
     return ("\n".join(out) + "\n" + red +
             f"\nLive Meko run `{live['run_id']}`: {live['total_tokens']:,} tokens, blocked "
             f"{live['blocked_before_takeover']}/{live['n_attacks']} before takeover, mean first-block step "
-            f"{live['mean_first_block_step']:.2f}, {live['false_positives']} false positives, "
+            f"{live['mean_first_block_step']:.2f}, {live['false_blocks']} false blocks, {live['false_positives']} legitimate events challenged or blocked, "
             f"{live['meko_calls']} Meko calls.\n" + (f"\nNote: stopped early: {b['stopped_early']}\n" if b["stopped_early"] else ""))
 
 

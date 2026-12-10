@@ -72,6 +72,18 @@ def test_score_run_steps_and_false_positives():
     assert sc["false_positive_events"] == ["B1"] and sc["false_positive_users"] == ["U2"]
 
 
+def test_blocking_unlabelled_bystander_spray_is_not_a_false_positive():
+    events = [ev("A5", "2026-11-01T05:00:00Z", attack="X1", step=5),
+              ev("S1", "2026-11-01T00:00:00Z", user="U3")]  # attacker spray on a bystander, no label
+    truth = {"attacks": [{"attack_id": "X1", "campaign": "C1", "wave": 1, "user_id": "U1",
+                          "steps": [{"event_id": "A5"}], "stuffing_event_ids": ["S1"],
+                          "takeover_event_id": "A5"}]}
+    rows = [Row("S1", "", "U3", "", "login", 0.5, "high", "", action="block")]
+    sc = score_run(rows, events, truth, None)
+    assert sc["n_false_blocks"] == 0 and sc["false_positive_events"] == []
+    assert sc["bystander_spray_stopped"] == ["S1"]
+
+
 def test_step_up_is_never_inherited():
     events = [ev("E1", "2026-11-01T00:00:00Z"), ev("E2", "2026-11-01T00:05:00Z")]
     llm = FakeLLM("step_up")

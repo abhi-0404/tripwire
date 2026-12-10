@@ -124,7 +124,11 @@ def score_run(rows: list[Row], events: list[dict[str, Any]], truth: dict[str, An
             "blocked_before_takeover": bool(first_block and by_id[first_block.event_id]["ts"] < takeover_ts),
         })
         attacks[-1]["stopped_before_takeover"] = attacks[-1]["intervened_before_takeover"]  # older readers
-    fps = [r.event_id for r in rows if r.action in INTERVENE and by_id[r.event_id].get("attack_id") is None]
+    # Spray attempts on bystander accounts carry no label in the data (so agents cannot read it) but are
+    # attacker traffic: acting on them is correct, not a false positive.
+    attacker_traffic = {e for a in truth["attacks"] for e in a.get("stuffing_event_ids", [])}
+    fps = [r.event_id for r in rows if r.action in INTERVENE and by_id[r.event_id].get("attack_id") is None
+           and r.event_id not in attacker_traffic]
     fp_users = sorted({by_id[e]["user_id"] for e in fps})
     false_blocks = [e for e in fps if acted[e].action == "block"]
     return {
@@ -139,6 +143,7 @@ def score_run(rows: list[Row], events: list[dict[str, Any]], truth: dict[str, An
         "false_block_events": false_blocks,      # legitimate activity blocked (harmful)
         "n_false_blocks": len(false_blocks),
         "n_false_step_ups": len(fps) - len(false_blocks),  # legitimate activity challenged (friction)
+        "bystander_spray_stopped": sorted(e for e in acted if e in attacker_traffic),
     }
 
 
@@ -479,7 +484,7 @@ def main(argv: list[str] | None = None) -> int:
     res = asyncio.run(run(args.mode, users or None, keep_patterns=args.keep_patterns, replay_from=args.replay_from))
     print("\n" + summarize(res))
     print(f"saved runs/{res['run_id']}.json")
-    return 0
+    return 1 if res.get("aborted") else 0
 
 
 if __name__ == "__main__":
