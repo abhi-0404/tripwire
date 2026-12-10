@@ -65,9 +65,14 @@ about the current event for this account:
 - block: account takeover is likely in progress; freeze sessions and the action
 ATO usually unfolds as: credential stuffing -> login from new device/network -> identity change via support
 (reset, SIM swap, email change) -> new payee + small test transfers -> large cash-out.
-Use the account's recent history and any recalled team context. If recalled context shows the same
-attacker infrastructure (network, ASN, device family, mule payee) in a confirmed attack, act early and firmly.
-Do not block on weak evidence: customer friction on legitimate users is costly.
+Use the account's recent history and any recalled team context.
+Strength of evidence:
+- A device fingerprint (or fingerprint family) or mule payee from a CONFIRMED attacker playbook is attacker-owned:
+  legitimate customers never share them, and attackers reuse them while rotating IPs. If one appears, BLOCK,
+  even if the network differs. Step-up is not enough: SMS step-up is defeated by the SIM swap that follows.
+- An IP range or ASN from a confirmed playbook is weaker (shared, rotating): step_up unless other evidence adds up.
+- With no confirmed-attacker link, judge the account's own behaviour; do not block on weak evidence, because
+  friction on legitimate customers is costly.
 Return action, confidence (0-1), reasoning (2-3 plain-English sentences a non-engineer can follow),
 plan (2-4 short imperative steps), evidence (the specific facts or memory snippets you relied on)."""
 
@@ -92,7 +97,12 @@ Return:
 - playbook: 2-4 sentences: the sequence of steps and the infrastructure the attacker reused
 - indicators: reusable infrastructure tokens, generalised where it helps (e.g. "fp-prefix:fp-mx7",
   "payee:ACCT-MULE-12", "asn:AS9009", "net24:203.0.113"). Do not include the victim's own normal devices.
-- early_warning: one sentence on which EARLY step to act on if these indicators reappear."""
+- early_warning: one sentence on which EARLY step to act on, and with which action, if these indicators reappear.
+Fraud-team practice: device fingerprints (and fingerprint families) and mule payee accounts used in a confirmed
+takeover are ATTACKER-OWNED. Attackers rotate IP addresses and networks cheaply but reuse devices and mule
+accounts, and legitimate customers never share them. So a reappearance of those identifiers on a new-device login
+or payee warrants BLOCK, not just step-up (step-up by SMS is defeated by the SIM swap that usually follows).
+IPs and networks alone are weaker evidence (shared, rotating) and warrant step-up."""
 
 
 @dataclass

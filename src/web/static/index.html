@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tripwire: agents that remember the attacker</title>
+<style>
+:root{
+  --bg:#0b0f16; --panel:#131a24; --panel2:#182130; --line:#243044; --text:#e6edf6; --muted:#8b9ab0; --faint:#5d6b80;
+  --allow:#6b7686; --monitor:#3b82f6; --stepup:#f59e0b; --block:#ef4444; --dim:#1a2231;
+  --good:#34d399; --bad:#f87171; --accent:#38bdf8; --playbook:#c084fc; --team:#2dd4bf;
+  --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px 80px}
+header.top{padding:34px 0 18px;border-bottom:1px solid var(--line);margin-bottom:22px}
+h1{margin:0 0 6px;font-size:30px;letter-spacing:-.4px}
+h1 .dot{color:var(--block)}
+.sub{margin:0;color:var(--muted);font-size:16px;max-width:900px}
+h2{font-size:19px;margin:0 0 4px;letter-spacing:-.2px}
+.h2sub{color:var(--muted);margin:0 0 14px;font-size:14px}
+section{margin-top:40px}
+.pickers{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px}
+.picker label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px;font-weight:700}
+.picker.a label{color:var(--allow)} .picker.b label{color:var(--good)} .picker.c label{color:var(--stepup)}
+select{width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit;font-size:13px}
+select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.warn{margin-top:12px;color:var(--stepup);font-size:13px}
+
+/* cards */
+.cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.rcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 16px 12px;position:relative;overflow:hidden}
+.rcard::before{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:var(--allow)}
+.rcard.b::before{background:var(--good)} .rcard.c::before{background:var(--stepup)}
+.rcard h3{margin:0 0 2px;font-size:15px}
+.rcard .rid{font:12px var(--mono);color:var(--faint);margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:var(--panel2);border-radius:8px;padding:10px 12px}
+.stat .k{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.stat .v{font-size:24px;font-weight:700;letter-spacing:-.5px;margin-top:2px}
+.stat .d{font-size:12px;margin-top:1px;min-height:17px;color:var(--faint)}
+.stat .d.good{color:var(--good)} .stat .d.bad{color:var(--bad)}
+.stat .hint{font-size:11px;color:var(--faint)}
+
+/* legend & race */
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin:0 0 12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:14px;border-radius:4px;display:inline-block}
+.sw.allow{background:var(--allow)} .sw.monitor{background:var(--monitor)} .sw.step_up{background:var(--stepup)} .sw.block{background:var(--block)}
+.sw.none{background:var(--dim);border:1px dashed #3a475c}
+.race{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 16px 10px}
+.grid{display:grid;grid-template-columns:132px repeat(5,minmax(0,1fr)) 150px;gap:8px;align-items:center}
+.stephead{padding:10px 0 8px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.stephead div{text-align:center;line-height:1.25}
+.stephead b{display:block;color:var(--text);font-size:12.5px}
+.stephead .tk b{color:var(--bad)}
+.atk{padding:12px 0 10px;border-bottom:1px solid var(--line)}
+.atk:last-child{border-bottom:0}
+.atkhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.atkhead .id{font-weight:800;font-size:16px}
+.atkhead .who{font:12.5px var(--mono);color:var(--muted)}
+.badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;letter-spacing:.03em;white-space:nowrap}
+.badge.wave2{background:#3b2a05;color:#fbbf24;border:1px solid #6b4a0a}
+.badge.ctl{background:#10283a;color:#7dd3fc;border:1px solid #1e4a6b}
+.badge.w1{background:#1d2535;color:var(--muted);border:1px solid var(--line)}
+.lane{margin-top:6px}
+.lane .lbl{font-size:12.5px;font-weight:600;line-height:1.2}
+.lane.a .lbl{color:#aab4c2} .lane.b .lbl{color:var(--good)} .lane.c .lbl{color:var(--stepup)}
+.chip{appearance:none;border:2px solid transparent;border-radius:8px;padding:7px 4px;color:#fff;font:700 12px var(--sans);cursor:pointer;text-align:center;line-height:1.15;min-height:42px;width:100%;transition:transform .08s,box-shadow .08s}
+.chip small{display:block;font-weight:500;font-size:10.5px;opacity:.85;margin-top:2px}
+.chip:hover{transform:translateY(-1px);box-shadow:0 4px 14px #0008}
+.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chip.allow{background:var(--allow)} .chip.monitor{background:var(--monitor)}
+.chip.step_up{background:var(--stepup);color:#1c1200} .chip.block{background:var(--block)}
+.chip.none{background:var(--dim);border:1px dashed #3a475c;color:var(--faint);font-weight:500}
+.chip.firstblock{border-color:#fff;box-shadow:0 0 0 2px var(--block)}
+.chip.tk{border-top-style:solid}
+.chip.sel{outline:3px solid var(--accent);outline-offset:2px}
+.out{font-size:12px;line-height:1.25}
+.out.ok{color:var(--good)} .out.fail{color:var(--bad)} .out b{display:block;font-size:12.5px}
+.na{color:var(--faint);font-size:12px;grid-column:2/-1}
+
+/* trace */
+.trace{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px;min-height:120px}
+.trace .empty{color:var(--muted);text-align:center;padding:34px 0}
+.thead{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:6px}
+.thead h3{margin:0;font-size:20px}
+.abadge{display:inline-block;font-weight:800;padding:3px 12px;border-radius:7px;font-size:14px;letter-spacing:.04em}
+.abadge.allow{background:var(--allow)} .abadge.monitor{background:var(--monitor)}
+.abadge.step_up{background:var(--stepup);color:#1c1200} .abadge.block{background:var(--block)}
+.abadge.none{background:var(--dim);color:var(--muted);border:1px dashed #3a475c}
+.conf{color:var(--muted);font-size:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.tab{background:var(--panel2);border:1px solid var(--line);color:var(--muted);border-radius:99px;padding:4px 12px;font-size:12.5px;cursor:pointer;font-family:inherit}
+.tab.on{border-color:var(--accent);color:var(--text)}
+.tab .abadge{font-size:10.5px;padding:1px 7px;margin-left:5px}
+.tcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:900px){.tcols,.pickers{grid-template-columns:1fr}.grid{grid-template-columns:90px repeat(5,minmax(0,1fr))}.grid .out{display:none}}
+.tsec{margin-bottom:16px}
+.tsec h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}
+.tsec p{margin:0;white-space:pre-wrap}
+.tsec ul{margin:0;padding-left:20px} .tsec li{margin:3px 0}
+.plain{background:linear-gradient(180deg,#10283a,#0f1f30);border:1px solid #1e4a6b;border-radius:10px;padding:12px 16px;margin:10px 0 16px}
+.plain h4{color:#7dd3fc;margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.plain{padding:14px 18px}
+.plain .ph{font-size:17px;font-weight:800;margin:2px 0 8px;color:#fff}
+.plain .pl{margin:4px 0;font-size:14.5px} .plain .pl b{color:#7dd3fc}
+.plain .pm{margin-top:8px;font-size:11.5px;color:var(--faint)}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:4px 10px;font-size:14px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;word-break:break-word}
+.mono{font-family:var(--mono);font-size:12.5px}
+.ctx{display:flex;flex-direction:column;gap:6px}
+.ctxl{border-left:3px solid var(--line);background:var(--panel2);padding:6px 10px;border-radius:0 6px 6px 0;font-size:13.5px}
+.ctxl .tag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.05em;margin-right:6px;padding:1px 6px;border-radius:4px;vertical-align:1px}
+.ctxl.playbook{border-left-color:var(--playbook);background:#241a35}
+.ctxl.playbook .tag{background:var(--playbook);color:#1d0f2e}
+.ctxl.team{border-left-color:var(--team);background:#0f2a2a}
+.ctxl.team .tag{background:var(--team);color:#052a28}
+.callout{border-radius:8px;padding:9px 12px;font-size:13.5px;margin-bottom:8px}
+.callout.hot{background:#2a1a40;border:1px solid #5b3a8c;color:#e9d5ff}
+.callout.cold{background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
+.ids{font:12px var(--mono);color:var(--faint);word-break:break-all}
+.ids b{color:var(--muted);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.ichip{font:12px var(--mono);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:2px 8px;color:#c3cfdf}
+.muted{color:var(--muted)}
+
+/* table */
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th{text-align:left;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:8px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+.tbl td{padding:7px 10px;border-bottom:1px solid #1b2535}
+.tbl tr.r{cursor:pointer} .tbl tr.r:hover td{background:var(--panel2)}
+.tbl tr.sel td{background:#12304a}
+.tbl .abadge{font-size:11px;padding:1px 8px}
+.scroll{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.fp{color:var(--bad);font-weight:700;font-size:11.5px}
+.tabbar{display:flex;gap:6px;margin-bottom:10px}
+
+/* playbooks */
+.pbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px}
+.pb{background:var(--panel);border:1px solid #4a3470;border-radius:12px;padding:16px 18px}
+.pb h3{margin:0 0 4px;font-size:16px;color:#e9d5ff}
+.pb .from{font-size:12.5px;color:var(--playbook);margin-bottom:10px;font-weight:600}
+.pb .lab{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:12px 0 4px}
+.pb .ew{background:#2a1313;border:1px solid #6b2a2a;border-radius:8px;padding:8px 12px;font-size:13.5px;color:#fecaca}
+
+/* tokens */
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(480px,1fr));gap:16px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;overflow:auto}
+.box h3{margin:0 0 10px;font-size:15px}
+.tt{width:100%;border-collapse:collapse;font-size:13px}
+.tt th{text-align:right;color:var(--muted);font-weight:600;font-size:11.5px;padding:5px 8px;border-bottom:1px solid var(--line)}
+.tt td{text-align:right;padding:5px 8px;border-bottom:1px solid #1b2535;font-variant-numeric:tabular-nums}
+.tt th:first-child,.tt td:first-child{text-align:left}
+.tt tr.tot td{font-weight:700;border-top:1px solid var(--line)}
+.bar{display:inline-block;height:6px;border-radius:3px;background:var(--accent);vertical-align:middle;margin-left:6px}
+.runtag{font-size:12px;font-weight:700;margin:12px 0 6px}
+.runtag:first-of-type{margin-top:0}
+svg text{font-family:var(--sans)}
+.note{color:var(--muted);font-size:13px;margin-top:8px}
+footer{margin-top:50px;color:var(--faint);font-size:12.5px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <h1>Tripwire<span class="dot">:</span> agents that remember the attacker</h1>
+  <p class="sub">Fraud agents that share what they learn catch a returning attacker crew earlier, with a fraction of the tokens. Pick runs below and compare them side by side.</p>
+  <div class="pickers">
+    <div class="picker a"><label for="pa">Without shared memory</label><select id="pa"></select></div>
+    <div class="picker b"><label for="pb">With Meko shared memory</label><select id="pb"></select></div>
+    <div class="picker c"><label for="pc">Broadcast (optional)</label><select id="pc"></select></div>
+  </div>
+  <div class="warn" id="warn" hidden></div>
+</header>
+
+<section id="s-cards">
+  <h2>Headline results</h2>
+  <p class="h2sub">How well each setup stopped account takeovers, and what it cost. Green or red notes compare against the run without shared memory.</p>
+  <div class="cards" id="cards"></div>
+</section>
+
+<section id="s-race">
+  <h2>Attack race</h2>
+  <p class="h2sub">Each attack unfolds in five steps and ends in a takeover at step 5. A chip shows what the agents did at that step. The earlier a red BLOCK appears, the less damage is done. <b>Click any chip</b> to see why the agent acted.</p>
+  <div class="legend">
+    <span><i class="sw allow"></i>allow</span><span><i class="sw monitor"></i>monitor</span>
+    <span><i class="sw step_up"></i>step_up (ask for extra proof)</span><span><i class="sw block"></i>block</span>
+    <span><i class="sw none"></i>not selected (rules prefilter saw nothing risky)</span>
+    <span>White ring = first block</span>
+  </div>
+  <div class="race" id="race"></div>
+</section>
+
+<section id="s-trace">
+  <h2>Decision trace: why did the agent do that?</h2>
+  <p class="h2sub">Pick a chip above or a row below. This panel walks through what happened, what the agents knew, and the reasoning behind the decision.</p>
+  <div class="trace" id="trace"><div class="empty">Click a chip in the attack race to see the full story behind that decision.</div></div>
+  <div style="margin-top:18px">
+    <div class="tabbar" id="tabbar"></div>
+    <div class="scroll"><table class="tbl" id="tbl"></table></div>
+  </div>
+</section>
+
+<section id="s-pb">
+  <h2>Learned playbooks</h2>
+  <p class="h2sub" id="pbsub">When the analyst confirms a blocked case, a pattern-writer agent turns it into a playbook that the whole team can recall.</p>
+  <div class="pbs" id="pbs"></div>
+</section>
+
+<section id="s-tok">
+  <h2>Tokens and cost</h2>
+  <p class="h2sub">Broadcast mode pastes every past signal into every prompt, so its context keeps growing. Shared memory recalls only what is relevant, so it stays flat.</p>
+  <div class="two">
+    <div class="box"><h3>Per-agent usage</h3><div id="tokens"></div></div>
+    <div class="box"><h3>Prompt context size per case decision (estimated tokens)</h3><div id="chart"></div></div>
+  </div>
+</section>
+<footer>Tripwire demo dashboard. Raw events live in AMP Postgres inside the Meko datapack.</footer>
+</div>
+
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const RANK = {allow:0, monitor:1, step_up:2, block:3};
+const ACT = {allow:"ALLOW", monitor:"MONITOR", step_up:"STEP-UP", block:"BLOCK"};
+const ACTWORD = {allow:"let it through", monitor:"watch it closely", step_up:"ask the user for extra proof", block:"block it"};
+const RUNKEYS = ["a","b","c"];
+const RUNNAME = {a:"Without memory", b:"Meko shared", c:"Broadcast"};
+const RUNTITLE = {a:"Without shared memory", b:"With Meko shared memory", c:"Broadcast (everything pasted in)"};
+const STEPS = {1:["Step 1","Failed logins"],2:["Step 2","Login on new device"],3:["Step 3","Account recovery"],4:["Step 4","Payee added"],5:["Step 5","Takeover transfer"]};
+const TYPENAME = {login_failed:"Failed login",login_success:"Successful login",new_device:"New device added",sim_swap_request:"SIM swap request",password_reset_request:"Password reset request",email_change_request:"Email change request",payee_added:"New payee added",transfer:"Money transfer"};
+
+const S = {runs:[], pick:{a:null,b:null,c:null}, data:{a:null,b:null,c:null}, trace:null, tab:"b"};
+const cache = new Map();
+
+function fmtTime(ts){ if(!ts) return "unknown"; const d = new Date(ts); return isNaN(d) ? ts : d.toISOString().replace("T"," ").slice(0,16)+" UTC"; }
+function fmtInt(n){ return n == null ? "n/a" : Math.round(n).toLocaleString("en-US"); }
+function fmtUsd(n){ return n == null ? "n/a" : "$" + (n < 1 ? n.toFixed(3) : n.toFixed(2)); }
+function tname(t){ return TYPENAME[t] || String(t||"event").replace(/_/g," "); }
+function best(actions){ let b=null; for(const a of actions){ if(b==null || RANK[a] > RANK[b]) b=a; } return b; }
+
+async function api(path){ const r = await fetch(path); if(!r.ok) throw new Error(path + " " + r.status); return r.json(); }
+async function getRun(id){ if(!id) return null; if(!cache.has(id)) cache.set(id, api("/api/runs/" + encodeURIComponent(id)).then(prep)); return cache.get(id); }
+function prep(run){
+  run.rowMap = {}; (run.rows||[]).forEach(r => run.rowMap[r.event_id] = r);
+  run.attackMap = {}; ((run.score||{}).attacks||[]).forEach(a => run.attackMap[a.attack_id] = a);
+  run.fpSet = new Set((run.score||{}).false_positive_events || []);
+  return run;
+}
+
+/* ---------- pickers ---------- */
+function optLabel(r){
+  const d = new Date(r.mtime*1000), hh = String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+  const blocked = r.n_attacks ? ` | ${r.stopped_before_takeover}/${r.n_attacks} stopped` : "";
+  return `${hh} | ${modeLabel(r.mode)} | ${r.n_case_decisions} decisions${blocked} | ${r.run_id.slice(-4)}`;
+}
+function modeLabel(m){ return m === "replay" ? "Meko context replayed" : m; }
+function fillPicker(key, modes, optional){
+  const sel = $("#p"+key);
+  const mode = modes.join("/");
+  const list = S.runs.filter(r => modes.includes(r.mode));
+  sel.innerHTML = (optional ? '<option value="">None</option>' : "") +
+    list.map(r => `<option value="${esc(r.run_id)}">${esc(optLabel(r))}</option>`).join("");
+  if(!list.length && !optional) sel.innerHTML = '<option value="">No ' + mode + ' runs found</option>';
+  S.pick[key] = list.length ? list[0].run_id : null;
+  sel.value = S.pick[key] || "";
+  sel.onchange = () => { S.pick[key] = sel.value || null; load(); };
+}
+
+async function load(){
+  for(const k of RUNKEYS){ S.data[k] = null; }
+  await Promise.all(RUNKEYS.map(async k => { try { S.data[k] = await getRun(S.pick[k]); } catch(e){ S.data[k] = null; } }));
+  const first = RUNKEYS.find(k => S.data[k]);
+  if(!S.data[S.tab]) S.tab = first || "b";
+  if(S.trace && !S.data[S.trace.key]) S.trace = null;
+  render();
+}
+
+/* ---------- render ---------- */
+function render(){ renderWarn(); renderCards(); renderRace(); renderTrace(); renderTable(); renderPlaybooks(); renderTokens(); }
+
+function renderWarn(){
+  const sets = RUNKEYS.filter(k => S.data[k] && S.data[k].users).map(k => S.data[k].users.slice().sort().join(","));
+  const w = $("#warn");
+  if(new Set(sets).size > 1){ w.hidden = false; w.textContent = "Note: the selected runs cover different accounts, so the comparison is not apples to apples. Pick runs with the same accounts for a fair race."; }
+  else w.hidden = true;
+}
+
+function statTile(k, v, d, cls, hint){ return `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="d ${cls||""}">${d||""}</div>${hint?`<div class="hint">${hint}</div>`:""}</div>`; }
+function delta(cur, base, lowerBetter, fmt, key){
+  if(key === "a" || cur == null || base == null) return ["", ""];
+  const diff = cur - base; if(Math.abs(diff) < 1e-9) return ["same as without memory", ""];
+  const good = lowerBetter ? diff < 0 : diff > 0;
+  return [fmt(diff), good ? "good" : "bad"];
+}
+function renderCards(){
+  const base = S.data.a, el = $("#cards"), out = [];
+  const sgn = (f) => (x) => (x > 0 ? "+" : "-") + f(Math.abs(x)) + " vs without memory";
+  for(const k of RUNKEYS){
+    const r = S.data[k]; if(!r) continue;
+    const sc = r.score || {}, t = r.total || {}, tok = (t.input_tokens||0) + (t.output_tokens||0);
+    const btok = base ? ((base.total||{}).input_tokens||0) + ((base.total||{}).output_tokens||0) : null;
+    const bsc = base ? (base.score||{}) : {};
+    const d1 = delta(sc.stopped_before_takeover, bsc.stopped_before_takeover, false, sgn(fmtInt), k);
+    const d2 = delta(r.avg_first_block_step, base && base.avg_first_block_step, true, sgn(x => x.toFixed(2)), k);
+    const d3 = delta(sc.n_false_positives, bsc.n_false_positives, true, sgn(fmtInt), k);
+    const d4 = delta(tok, btok, true, sgn(fmtInt), k);
+    const d5 = delta(t.cost_usd, base && (base.total||{}).cost_usd, true, sgn(x => "$"+x.toFixed(3)), k);
+    out.push(`<div class="rcard ${k}"><h3>${RUNTITLE[k]}</h3><div class="rid">${esc(r.run_id)} | ${(r.users||[]).length || "all"} accounts | ${r.n_case_decisions} decisions${r.mode === "replay" ? " | Meko context replayed" + (r.replay_from ? " from " + esc(r.replay_from) : "") : ""}${r.event_store ? " | events: " + esc(r.event_store) : ""}</div>
+      <div class="stats">
+      ${statTile("Blocked before takeover", `${sc.stopped_before_takeover ?? "n/a"} / ${sc.n_attacks ?? "n/a"}`, d1[0], d1[1], "attacks stopped before step 5")}
+      ${statTile("Avg first-block step", r.avg_first_block_step == null ? "none" : r.avg_first_block_step.toFixed(2), d2[0], d2[1], "lower is better")}
+      ${statTile("False positives", fmtInt(sc.n_false_positives), d3[0], d3[1], "good customers wrongly hit")}
+      ${statTile("Total tokens", fmtInt(tok), d4[0], d4[1], "input + output")}
+      ${statTile("Cost", fmtUsd(t.cost_usd), d5[0], d5[1], "LLM spend for this run")}
+      ${statTile("Meko calls", fmtInt(r.meko_calls), "", "", k==="b" ? "memory reads and writes" : "")}
+      </div></div>`);
+  }
+  el.innerHTML = out.join("") || '<div class="muted">No runs found in the runs folder yet.</div>';
+}
+
+/* attack race */
+function attackIds(){
+  const ids = new Set();
+  RUNKEYS.forEach(k => S.data[k] && Object.keys(S.data[k].attackMap).forEach(i => ids.add(i)));
+  return [...ids].sort();
+}
+function timelineFor(id){
+  for(const k of RUNKEYS){ const r = S.data[k]; if(r && r.timelines && r.timelines[id]) return r.timelines[id]; }
+  return [];
+}
+function chipState(run, stepObj){
+  const rows = stepObj.events.map(e => run.rowMap[e.event_id]).filter(Boolean);
+  if(!rows.length) return {action:null, n:0, total:stepObj.events.length, rows};
+  return {action: best(rows.map(r => r.action)), n: rows.length, total: stepObj.events.length, rows};
+}
+function renderRace(){
+  const ids = attackIds(), el = $("#race"), keys = RUNKEYS.filter(k => S.data[k]);
+  if(!ids.length){ el.innerHTML = '<div class="muted" style="padding:20px">No scored attacks in the selected runs.</div>'; return; }
+  let h = `<div class="grid stephead"><div></div>${[1,2,3,4,5].map(s => `<div class="${s===5?"tk":""}"><b>${STEPS[s][0]}</b>${s===5?"TAKEOVER":STEPS[s][1]}</div>`).join("")}<div style="text-align:left">Outcome</div></div>`;
+  for(const id of ids){
+    const first = keys.map(k => S.data[k].attackMap[id]).find(Boolean) || {};
+    const tl = timelineFor(id);
+    const wave2 = first.wave === 2;
+    h += `<div class="atk"><div class="atkhead"><span class="id">${esc(id)}</span><span class="who">account ${esc(first.user_id)}</span>
+      <span class="badge ${wave2?"wave2":"w1"}">${wave2?"WAVE 2: quiet follow-up":"WAVE 1: loud attack"}</span>
+      ${first.campaign === "C2" ? '<span class="badge ctl">C2: control (new crew)</span>' : '<span class="badge w1">C1: same crew</span>'}</div>`;
+    for(const k of keys){
+      const run = S.data[k], att = run.attackMap[id];
+      if(!att){ h += `<div class="grid lane ${k}"><div class="lbl">${RUNNAME[k]}</div><div class="na">This attack is not part of the selected run.</div></div>`; continue; }
+      let chips = "";
+      for(let s = 1; s <= 5; s++){
+        const so = tl.find(x => x.step === s);
+        if(!so){ chips += `<div></div>`; continue; }
+        const st = chipState(run, so), act = st.action || "none";
+        const fb = att.first_block_step === s;
+        const sel = S.trace && S.trace.key === k && S.trace.attack === id && S.trace.step === s;
+        const cnt = st.total > 1 ? `${st.n}/${st.total} events` : (st.total === 1 ? "1 event" : "");
+        chips += `<div><button class="chip ${act} ${s===5?"tk":""} ${fb?"firstblock":""} ${sel?"sel":""}" data-k="${k}" data-a="${id}" data-s="${s}" title="${esc(att.attack_id)} step ${s}: ${st.action ? ACT[st.action] : "not selected"}">${st.action ? ACT[st.action] : "NOT SELECTED"}<small>${cnt}</small></button></div>`;
+      }
+      const stopped = att.stopped_before_takeover;
+      const fbTxt = att.first_block_step != null ? `first block at step ${att.first_block_step}` : (att.first_intervention_step != null ? `first action: ${(att.first_intervention_action||"").replace("_","-")} at step ${att.first_intervention_step}` : "no intervention");
+      h += `<div class="grid lane ${k}"><div class="lbl">${RUNNAME[k]}</div>${chips}<div class="out ${stopped?"ok":"fail"}"><b>${stopped ? "Stopped before takeover" : "Takeover succeeded"}</b>${fbTxt}</div></div>`;
+    }
+    h += `</div>`;
+  }
+  el.innerHTML = h;
+  el.querySelectorAll(".chip").forEach(b => b.onclick = () => openStep(b.dataset.k, b.dataset.a, +b.dataset.s));
+}
+
+function openStep(k, attack, step){
+  const run = S.data[k]; if(!run) return;
+  const so = (run.timelines[attack] || []).find(x => x.step === step); if(!so) return;
+  const evs = so.events.map(e => e.event_id);
+  const rows = evs.map(e => run.rowMap[e]).filter(Boolean);
+  let eid = evs[0];
+  if(rows.length){ let b = rows[0]; rows.forEach(r => { if(RANK[r.action] > RANK[b.action]) b = r; }); eid = b.event_id; }
+  S.trace = {key:k, eid, attack, step, stepEvents: evs};
+  renderRace(); renderTrace(); renderTable();
+  $("#trace").scrollIntoView({block:"start"});
+}
+function openEvent(k, eid, keepStep){
+  const run = S.data[k]; if(!run) return;
+  const ev = run.events[eid] || {};
+  let attack = ev.attack_id || null, step = ev.attack_step || null, stepEvents = [eid];
+  if(keepStep && S.trace && S.trace.attack){ attack = S.trace.attack; step = S.trace.step; stepEvents = S.trace.stepEvents; }
+  else if(attack && run.timelines[attack]){ const so = run.timelines[attack].find(x => x.step === step); if(so) stepEvents = so.events.map(e => e.event_id); }
+  S.trace = {key:k, eid, attack, step, stepEvents};
+  renderRace(); renderTrace(); renderTable();
+}
+
+/* trace panel */
+function ctxClass(line){ const l = String(line).trim().toLowerCase(); if(l.startsWith("[confirmed playbook")) return "playbook"; if(l.startsWith("[team signal")) return "team"; return ""; }
+function ctxLines(run, row){
+  const ctx = row.context;
+  if(Array.isArray(ctx) && ctx.length){
+    return `<div class="ctx">${ctx.map(l => {
+      const c = ctxClass(l), tag = c === "playbook" ? "CONFIRMED PLAYBOOK" : c === "team" ? "TEAM SIGNAL" : "";
+      return `<div class="ctxl ${c}">${tag?`<span class="tag">${tag}</span>`:""}${esc(l)}</div>`;
+    }).join("")}</div>`;
+  }
+  return "";
+}
+function hasPlaybook(row){ return (row.pattern_hits || 0) > 0 || (Array.isArray(row.context) && row.context.some(l => ctxClass(l) === "playbook")); }
+
+function renderTrace(){
+  const el = $("#trace"), T = S.trace;
+  if(!T){ el.innerHTML = '<div class="empty">Click a chip in the attack race, or a row in the table below, to see the full story behind that decision.</div>'; return; }
+  const run = S.data[T.key]; if(!run){ el.innerHTML = ""; return; }
+  const row = run.rowMap[T.eid], ev = run.events[T.eid] || {};
+  const keys = RUNKEYS.filter(k => S.data[k]);
+  const att = T.attack && run.attackMap[T.attack];
+  let h = "";
+
+  // run tabs: same event across runs
+  h += `<div class="tabs">` + keys.map(k => {
+    const r = S.data[k].rowMap[T.eid], a = r ? r.action : null;
+    return `<button class="tab ${k===T.key?"on":""}" data-tk="${k}">${RUNTITLE[k]}<span class="abadge ${a||"none"}">${a ? ACT[a] : "NOT SELECTED"}</span></button>`;
+  }).join("") + `</div>`;
+
+  // step event pills
+  if(T.stepEvents && T.stepEvents.length > 1){
+    h += `<div class="tabs">` + T.stepEvents.map(e => {
+      const r = run.rowMap[e], evx = run.events[e] || {};
+      return `<button class="tab ${e===T.eid?"on":""}" data-ev="${esc(e)}">${esc(tname(evx.type))} ${esc((evx.ts||"").slice(11,16))}<span class="abadge ${r?r.action:"none"}">${r ? ACT[r.action] : "NOT SELECTED"}</span></button>`;
+    }).join("") + `</div>`;
+  }
+
+  const type = (row && row.type) || ev.type, user = (row && row.user_id) || ev.user_id, ts = (row && row.ts) || ev.ts;
+  const title = `${tname(type)} on account ${esc(user)}`;
+  const act = row ? row.action : null;
+  h += `<div class="thead"><h3>${title}</h3>${act ? `<span class="abadge ${act}">${ACT[act]}</span><span class="conf">confidence ${Math.round((row.confidence||0)*100)}%</span>` : `<span class="abadge none">NOT SELECTED</span>`}
+        ${T.attack ? `<span class="badge ${att && att.wave===2?"wave2":"w1"}">${esc(T.attack)}, step ${T.step}${T.step===5?" (takeover)":""}</span>` : (run.fpSet.has(T.eid) ? '<span class="fp">FALSE POSITIVE</span>' : '<span class="badge w1">not part of a scripted attack</span>')}</div>`;
+
+  h += explBlock((run.explanations || {})[T.eid]);
+
+  if(!row){
+    h += `<div class="callout cold">The rules prefilter did not consider this event risky enough to send to the agents in this run, so no agent looked at it and no decision was made. That is by design: it keeps the agents focused (and cheap) on the events that matter.</div>`;
+    h += eventBox(ev, ts);
+    el.innerHTML = h; bindTrace(el); return;
+  }
+
+  h += `<div class="tcols"><div>`;
+  h += `<div class="tsec"><h4>1. What happened</h4>${eventBox(ev, ts)}</div>`;
+  h += `<div class="tsec"><h4>2. What the signal agent noticed</h4><p>${esc(row.signal || "No signal text stored.")}</p>
+        <div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="muted" style="font-size:12.5px">Risk level: <b style="color:var(--text)">${esc(row.risk || "n/a")}</b>, prefilter score ${esc(row.prefilter_score)}</span></div>
+        ${(row.indicators||[]).length ? `<div class="chips" style="margin-top:8px">${row.indicators.map(i => `<span class="ichip">${esc(i)}</span>`).join("")}</div>` : ""}</div>`;
+  h += `<div class="tsec"><h4>3. What the team already knew</h4>`;
+  const lines = ctxLines(run, row);
+  if(hasPlaybook(row)) h += `<div class="callout hot"><b>A confirmed attacker playbook matched.</b> An earlier case was blocked and confirmed by an analyst, and its lessons were saved. That shared knowledge is what lets the agents act early on a quieter follow-up.</div>`;
+  if(lines) h += lines;
+  else if(run.mode === "isolated") h += `<div class="callout cold">No shared memory in this mode. This agent only saw the current account's own events, so it could not know the same crew had hit other accounts.</div>`;
+  else if(run.mode === "broadcast") h += `<div class="callout cold">Broadcast mode: every past signal was pasted into the prompt${row.context_tokens_est != null ? ` (about ${fmtInt(row.context_tokens_est)} tokens of context)` : ""}.</div>`;
+  else if((row.recalled||[]).length) h += `<div class="callout cold">The case agent recalled ${row.recalled.length} saved memories (team signals and playbooks) from Meko. Their text was not stored in this older run; the memory ids are listed under technical details.</div>`;
+  else h += `<div class="callout cold">Nothing relevant was recalled from shared memory for this event.</div>`;
+  if(lines && row.context_tokens_est != null) h += `<div class="muted" style="font-size:12.5px;margin-top:6px">Context size: about ${fmtInt(row.context_tokens_est)} tokens.</div>`;
+  h += `</div></div><div>`;
+
+  h += `<div class="tsec"><h4>4. What the case agent decided, and why</h4>
+        <p><span class="abadge ${row.action}">${ACT[row.action]}</span> <span class="muted">The agent chose to ${ACTWORD[row.action] || esc(row.action)}.</span></p>
+        <p style="margin-top:8px">${esc(row.reasoning || "No reasoning stored.")}</p></div>`;
+  if((row.plan||[]).length) h += `<div class="tsec"><h4>5. Recommended next steps</h4><ul>${row.plan.map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>`;
+  if((row.evidence||[]).length) h += `<div class="tsec"><h4>6. Evidence the agent cited</h4><ul>${row.evidence.map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>`;
+  h += `<div class="tsec"><h4>Technical details</h4><div class="ids">
+        <div><b>event</b> ${esc(row.event_id)}</div>
+        <div><b>Meko trace id (message_id)</b> ${esc(row.message_id || "none")}</div>
+        <div><b>memory id (this signal)</b> ${esc(row.memory_id || "none")}</div>
+        ${(row.recalled||[]).length ? `<div><b>recalled memory ids (${row.recalled.length})</b> ${row.recalled.map(esc).join(", ")}</div>` : ""}
+        <div><b>playbook hits</b> ${esc(row.pattern_hits ?? 0)} | <b>inherited</b> ${esc(row.inherited ?? false)} | <b>route</b> ${esc(row.route)}</div>
+        ${run.conversation_id ? `<div><b>run conversation id</b> ${esc(run.conversation_id)}</div>` : ""}</div></div>`;
+  h += `</div></div>`;
+  el.innerHTML = h; bindTrace(el);
+}
+function explBlock(x){
+  if(!x) return "";
+  if(typeof x === "string") return `<div class="plain"><h4>Plain-English explanation</h4>${esc(x)}</div>`;
+  const lines = [["What happened", x.what_happened], ["Why it matters", x.why], ["What the team remembered", x.what_the_team_remembered], ["What we did", x.what_we_did]].filter(l => l[1]);
+  return `<div class="plain"><h4>Plain-English explanation</h4>${x.headline ? `<div class="ph">${esc(x.headline)}</div>` : ""}
+    ${lines.map(l => `<div class="pl"><b>${l[0]}:</b> ${esc(l[1])}</div>`).join("")}
+    ${x.model ? `<div class="pm">written by ${esc(x.model)}${x.cost_usd != null ? ", cost " + fmtUsd(x.cost_usd) : ""}</div>` : ""}</div>`;
+}
+function eventBox(ev, ts){
+  const loc = [ev.city, ev.country].filter(Boolean).join(", ");
+  const rows = [["When", fmtTime(ts)], ["What", tname(ev.type) + (ev.details ? ` (${ev.details})` : "")], ["Account", ev.user_id], ["Channel", ev.channel],
+    ["Device", ev.device_fp], ["Network", ev.ip ? `${ev.ip}${ev.asn ? " (" + ev.asn + ")" : ""}` : null], ["Location", loc],
+    ["Amount", ev.amount != null ? "$" + Number(ev.amount).toLocaleString("en-US") : null], ["Payee", ev.payee]].filter(r => r[1]);
+  return `<dl class="kv">${rows.map(r => `<dt>${r[0]}</dt><dd class="${["Device","Network","Payee"].includes(r[0])?"mono":""}">${esc(r[1])}</dd>`).join("")}</dl>`;
+}
+function bindTrace(el){
+  el.querySelectorAll("[data-tk]").forEach(b => b.onclick = () => { S.trace.key = b.dataset.tk; if(S.trace.attack){ renderRace(); } renderTrace(); renderTable(); });
+  el.querySelectorAll("[data-ev]").forEach(b => b.onclick = () => openEvent(S.trace.key, b.dataset.ev, true));
+}
+
+/* decisions table */
+function renderTable(){
+  const keys = RUNKEYS.filter(k => S.data[k]);
+  $("#tabbar").innerHTML = '<span class="muted" style="font-size:13px;align-self:center;margin-right:6px">All decisions for:</span>' +
+    keys.map(k => `<button class="tab ${k===S.tab?"on":""}" data-t="${k}">${RUNTITLE[k]}</button>`).join("");
+  $("#tabbar").querySelectorAll("[data-t]").forEach(b => b.onclick = () => { S.tab = b.dataset.t; renderTable(); });
+  const run = S.data[S.tab], tbl = $("#tbl");
+  if(!run){ tbl.innerHTML = ""; return; }
+  const rows = (run.rows || []).slice().sort((x, y) => String(x.ts).localeCompare(String(y.ts)));
+  let h = "<thead><tr><th>Time (UTC)</th><th>Account</th><th>Event</th><th>Attack step</th><th>Decision</th><th>Conf.</th><th></th></tr></thead><tbody>";
+  for(const r of rows){
+    const ev = run.events[r.event_id] || {};
+    const sel = S.trace && S.trace.key === S.tab && S.trace.eid === r.event_id;
+    h += `<tr class="r ${sel?"sel":""}" data-e="${esc(r.event_id)}"><td class="mono">${esc(fmtTime(r.ts).slice(5,16))}</td><td class="mono">${esc(r.user_id)}</td><td>${esc(tname(r.type))}</td>
+      <td>${ev.attack_id ? esc(ev.attack_id) + " step " + esc(ev.attack_step) : '<span class="muted">none</span>'}</td>
+      <td><span class="abadge ${r.action}">${ACT[r.action] || esc(r.action)}</span></td><td>${Math.round((r.confidence||0)*100)}%</td>
+      <td>${run.fpSet.has(r.event_id) ? '<span class="fp">FALSE POSITIVE</span>' : ""}</td></tr>`;
+  }
+  tbl.innerHTML = h + "</tbody>";
+  tbl.querySelectorAll("tr.r").forEach(tr => tr.onclick = () => { openEvent(S.tab, tr.dataset.e, false); $("#trace").scrollIntoView({block:"start"}); });
+}
+
+/* playbooks */
+function renderPlaybooks(){
+  const run = ["b","c","a"].map(k => S.data[k]).find(r => r && (r.learned_patterns||[]).length);
+  const el = $("#pbs");
+  if(!run){ el.innerHTML = '<div class="muted">No playbooks were learned in the selected runs. Pick a shared-memory run to see them.</div>'; return; }
+  const used = (run.rows||[]).filter(hasPlaybook).length;
+  $("#pbsub").textContent = `${run.learned_patterns.length} playbook(s) written by the pattern-writer agent from analyst-confirmed blocks and promoted into shared knowledge. ${used} later decision(s) in this run matched a playbook.`;
+  el.innerHTML = run.learned_patterns.map(p => `<div class="pb"><h3>${esc(p.title)}</h3><div class="from">Learned from account ${esc(p.user_id)}</div>
+    <div>${esc(p.playbook)}</div>
+    <div class="lab">Fingerprints and indicators</div><div class="chips">${(p.indicators||[]).map(i => `<span class="ichip">${esc(i)}</span>`).join("")}</div>
+    <div class="lab">Early warning</div><div class="ew">${esc(p.early_warning)}</div>
+    <div class="ids" style="margin-top:10px"><b>memory id</b> ${esc(p.memory_id)}</div></div>`).join("");
+}
+
+/* tokens */
+function renderTokens(){
+  const keys = RUNKEYS.filter(k => S.data[k]);
+  let h = "";
+  for(const k of keys){
+    const r = S.data[k], u = r.usage || {}, t = r.total || {};
+    const maxTok = Math.max(1, ...Object.values(u).map(x => (x.input_tokens||0) + (x.output_tokens||0)));
+    h += `<div class="runtag" style="color:var(--${k==="b"?"good":k==="c"?"stepup":"muted"})">${RUNTITLE[k]}</div><table class="tt"><tr><th>Agent</th><th>Calls</th><th>Input</th><th>Output</th><th>Cost</th><th>Latency</th><th>Fallbacks</th></tr>`;
+    for(const [name, x] of Object.entries(u)){
+      const tk = (x.input_tokens||0) + (x.output_tokens||0);
+      h += `<tr><td title="${esc((x.models||[]).join(", "))}">${esc(name)}<span class="bar" style="width:${Math.round(60*tk/maxTok)}px"></span></td><td>${fmtInt(x.calls)}</td><td>${fmtInt(x.input_tokens)}</td><td>${fmtInt(x.output_tokens)}</td><td>${fmtUsd(x.cost_usd)}</td><td>${(x.latency_s||0).toFixed(1)}s</td><td>${fmtInt(x.fallbacks)}</td></tr>`;
+    }
+    h += `<tr class="tot"><td>Total</td><td>${fmtInt(t.calls)}</td><td>${fmtInt(t.input_tokens)}</td><td>${fmtInt(t.output_tokens)}</td><td>${fmtUsd(t.cost_usd)}</td><td>${(t.latency_s||0).toFixed(1)}s</td><td>${fmtInt(t.fallbacks)}</td></tr></table>`;
+  }
+  $("#tokens").innerHTML = h || '<div class="muted">No runs selected.</div>';
+  renderChart();
+}
+function renderChart(){
+  const COL = {a:"#8b9ab0", b:"#34d399", c:"#f59e0b"};
+  const series = [];
+  for(const k of RUNKEYS){
+    const r = S.data[k]; if(!r) continue;
+    const pts = (r.rows||[]).filter(x => typeof x.context_tokens_est === "number").sort((x, y) => String(x.ts).localeCompare(String(y.ts))).map(x => x.context_tokens_est);
+    if(pts.length) series.push({k, pts});
+  }
+  const el = $("#chart");
+  if(!series.length){ el.innerHTML = '<div class="muted">The selected runs do not record context size yet (older run files). Run a broadcast and a shared run with the latest pipeline to see this chart.</div>'; return; }
+  const W = 640, H = 280, L = 56, R = 20, T = 16, B = 40;
+  const n = Math.max(...series.map(s => s.pts.length)), ymax = Math.max(1, ...series.flatMap(s => s.pts)) * 1.1;
+  const X = (i) => L + (n <= 1 ? 0 : (W - L - R) * i / (n - 1)), Y = (v) => T + (H - T - B) * (1 - v / ymax);
+  let g = "";
+  for(let i = 0; i <= 4; i++){ const v = ymax * i / 4, y = Y(v); g += `<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#243044"/><text x="${L-8}" y="${y+4}" text-anchor="end" fill="#8b9ab0" font-size="11">${fmtInt(v)}</text>`; }
+  const step = Math.max(1, Math.ceil(n / 10));
+  for(let i = 0; i < n; i += step) g += `<text x="${X(i)}" y="${H-B+16}" text-anchor="middle" fill="#8b9ab0" font-size="11">${i+1}</text>`;
+  g += `<text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle" fill="#8b9ab0" font-size="11.5">case decision number (in time order)</text>`;
+  g += `<text transform="translate(14 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle" fill="#8b9ab0" font-size="11.5">context tokens (est.)</text>`;
+  for(const s of series){
+    const d = s.pts.map((v, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1)).join(" ");
+    g += `<path d="${d}" fill="none" stroke="${COL[s.k]}" stroke-width="2.5" stroke-linejoin="round"/>`;
+    s.pts.forEach((v, i) => { g += `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="3" fill="${COL[s.k]}"><title>${RUNNAME[s.k]}, decision ${i+1}: ${fmtInt(v)} tokens</title></circle>`; });
+    const lx = X(s.pts.length - 1), ly = Y(s.pts[s.pts.length - 1]);
+    g += `<text x="${Math.min(lx, W-R-4)}" y="${ly-9}" text-anchor="end" fill="${COL[s.k]}" font-size="12" font-weight="700">${RUNNAME[s.k]}: ${fmtInt(s.pts[s.pts.length-1])}</text>`;
+  }
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Context tokens per decision">${g}</svg>
+    <div class="legend" style="margin-top:6px">${series.map(s => `<span><i class="sw" style="background:${COL[s.k]}"></i>${RUNNAME[s.k]}</span>`).join("")}</div>`;
+}
+
+/* boot */
+(async function(){
+  try { S.runs = await api("/api/runs"); } catch(e){ S.runs = []; }
+  fillPicker("a", ["isolated"], false);
+  fillPicker("b", ["shared", "replay"], false);
+  fillPicker("c", ["broadcast"], true);
+  await load();
+})();
+</script>
+</body>
+</html>

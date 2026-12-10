@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from .agents import DecisionOut, SignalOut, run_case_agent, run_pattern_writer, run_signal_agent
-from .amp import AmpStore
+from .amp import AmpStore, open_store
 from .config import ROOT, RUNS_DIR, Settings
 from .datagen import public_view, read_events
 from .llm import LLM, LLMResult
@@ -91,6 +91,8 @@ class Row:
     plan: list[str] = field(default_factory=list)
     evidence: list[str] = field(default_factory=list)
     recalled: list[str] = field(default_factory=list)
+    context: list[str] = field(default_factory=list)  # exactly what the case agent was shown as context
+    context_tokens_est: int = 0
     pattern_hits: int = 0
     inherited: bool = False
     memory_id: str | None = None
@@ -142,6 +144,8 @@ class Runner:
         self.learned: list[dict[str, Any]] = []
         self.usage: dict[str, Usage] = defaultdict(Usage)
         self.rows: list[Row] = []
+        self.broadcast_log: list[str] = []  # broadcast mode: all team signals, pasted into every prompt
+        self.replay: dict[str, list[str]] | None = None  # replay mode: event_id -> recorded Meko context
 
     # ------------------------------------------------------------- analyst loop
     async def process_due(self, now: float) -> None:
@@ -155,7 +159,7 @@ class Runner:
         confirmed = any(self.by_id[r.event_id].get("attack_id") for r in case_rows)
         if self.verbose:
             print(f"    analyst review {uid}: {'CONFIRMED account takeover' if confirmed else 'false alarm'}")
-        if not confirmed or not self.mem:
+        if not confirmed or self.mode in ("isolated", "replay"):  # replay: playbooks arrive via recorded context
             return  # isolated mode: confirmation stays in case management, agents never see it
         facts = []
         for r in case_rows:
@@ -166,6 +170,10 @@ class Runner:
         self.usage["pattern-writer"].add(res)
         text = (f"CONFIRMED ATTACKER PLAYBOOK: {pattern['title']}. {pattern['playbook']} "
                 f"Indicators: {', '.join(pattern['indicators'])}. Early warning: {pattern['early_warning']}")
+        if not self.mem:  # broadcast mode: the playbook is pasted into every later prompt instead
+            self.broadcast_log.append(text)
+            self.learned.append({"user_id": uid, "memory_id": None, **pattern})
+            return
         mem_id = await self.mem.learn_pattern(text, {"source_account": uid, "indicators": pattern["indicators"]})
         await self.mem.trace(
             "analyst", input=f"Analyst review of blocked case on {uid} ({len(case_rows)} escalated events)",
@@ -218,12 +226,22 @@ class Runner:
                         self.pattern_cache[uid] = cached
                 context += cached[1]
                 row.pattern_hits = len(cached[1])
+        if self.replay is not None:
+            # Replay mode: the case agent gets exactly the context Meko returned in the recorded live run.
+            context = list(self.replay.get(s.event_id, context))
+        if self.mode == "broadcast":
+            # "Passing context the usual way": every escalated team signal so far goes into the prompt.
+            context += self.broadcast_log
+        row.context = context
+        row.context_tokens_est = sum(len(c) for c in context) // 4
         history = await asyncio.to_thread(self.amp.user_history, uid, ev["ts"], 8)
         dec: DecisionOut = await asyncio.to_thread(run_case_agent, self.llm, ev, sig, history, context)
         self.usage["case-agent"].add(dec.llm)
         row.action, row.confidence, row.reasoning = dec.action, dec.confidence, dec.reasoning
         row.plan, row.evidence = dec.plan, dec.evidence
         self.case_notes[uid].append(f"{ev['ts']} {ev['type']}: {dec.action} ({dec.reasoning[:160]})")
+        self.broadcast_log.append(f"[{s.route}-agent on {uid} at {ev['ts']}] {sig.signal} "
+                                  f"Indicators: {', '.join(sig.indicators)}. Case decision: {dec.action}.")
         if dec.action in INTERVENE:
             self.open_case[uid] = (dec.action, ev["type"], now, row)
         if dec.action == "block" and uid not in self.reviewed:
@@ -245,8 +263,17 @@ class Runner:
 
 
 async def run(mode: str, users: set[str] | None = None, run_id: str | None = None, keep_patterns: bool = False,
-              data_dir: Path = ROOT / "data", verbose: bool = True) -> dict[str, Any]:
-    assert mode in ("isolated", "shared")
+              data_dir: Path = ROOT / "data", verbose: bool = True, replay_from: str | None = None) -> dict[str, Any]:
+    assert mode in ("isolated", "shared", "broadcast", "replay")
+    replay: dict[str, list[str]] | None = None
+    if mode == "replay":
+        if not replay_from:
+            raise ValueError("replay mode needs replay_from=<shared run id>")
+        recorded = json.loads((RUNS_DIR / f"{replay_from}.json").read_text(encoding="utf-8"))
+        if recorded.get("mode") != "shared":
+            raise ValueError("replay_from must name a live shared run")
+        replay = {r["event_id"]: r["context"] for r in recorded["rows"] if r.get("context") is not None}
+        users = users or (set(recorded["users"]) if recorded.get("users") else None)
     run_id = run_id or f"{mode}-{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:4]}"
     settings = Settings.from_env()
     llm = LLM(settings)
@@ -257,7 +284,7 @@ async def run(mode: str, users: set[str] | None = None, run_id: str | None = Non
     if users:
         selected = [s for s in selected if by_id[s.event_id]["user_id"] in users]
 
-    amp = AmpStore()
+    amp = open_store()
     amp.ensure_schema()
     amp.load_events(events)
     t_start = time.perf_counter()
@@ -270,6 +297,7 @@ async def run(mode: str, users: set[str] | None = None, run_id: str | None = Non
             if not keep_patterns:
                 await mem.use_fresh_patterns_pack()
         runner = Runner(mode, run_id, llm, amp, events, mem, verbose)
+        runner.replay = replay
         try:
             for s in selected:
                 row = await runner.handle(s)
@@ -300,7 +328,8 @@ async def run(mode: str, users: set[str] | None = None, run_id: str | None = Non
     rows = runner.rows
     result = {
         "run_id": run_id, "mode": mode, "users": sorted(users) if users else None,
-        "conversation_id": mem.cid if mem else None,
+        "conversation_id": mem.cid if mem else None, "replay_from": replay_from if replay else None,
+        "event_store": type(amp).__name__,
         "n_selected": len(selected), "n_escalated": sum(r.risk in ESCALATE for r in rows),
         "n_case_decisions": runner.usage["case-agent"].calls,
         "wall_s": round(time.perf_counter() - t_start, 1),
@@ -341,7 +370,8 @@ def summarize(res: dict[str, Any]) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--mode", choices=["isolated", "shared"], default="shared")
+    p.add_argument("--mode", choices=["isolated", "shared", "broadcast", "replay"], default="shared")
+    p.add_argument("--replay-from", help="replay mode: run id of a live shared run whose Meko context is replayed")
     p.add_argument("--attack", action="append", help="limit to the victim(s) of these attack ids (dev slices)")
     p.add_argument("--user", action="append", help="limit to these user ids")
     p.add_argument("--keep-patterns", action="store_true", help="use the persistent patterns datapack (demo)")
@@ -350,7 +380,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.attack:
         truth = json.loads((ROOT / "data" / "ground_truth.json").read_text(encoding="utf-8"))
         users |= {a["user_id"] for a in truth["attacks"] if a["attack_id"] in args.attack}
-    res = asyncio.run(run(args.mode, users or None, keep_patterns=args.keep_patterns))
+    res = asyncio.run(run(args.mode, users or None, keep_patterns=args.keep_patterns, replay_from=args.replay_from))
     print("\n" + summarize(res))
     print(f"saved runs/{res['run_id']}.json")
     return 0
