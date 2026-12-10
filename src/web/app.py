@@ -123,10 +123,13 @@ def _summary(data: dict[str, Any], path: Path) -> dict[str, Any]:
         "total_tokens": (total.get("input_tokens") or 0) + (total.get("output_tokens") or 0),
         "total_cost_usd": total.get("cost_usd"),
         "meko_calls": data.get("meko_calls"),
-        "stopped_before_takeover": score.get("stopped_before_takeover"),
+        "stopped_before_takeover": score.get("blocked_before_takeover", score.get("stopped_before_takeover")),
+        "intervened_before_takeover": score.get("intervened_before_takeover"),
         "n_attacks": score.get("n_attacks"),
         "avg_first_block_step": _avg_first_block(score),
         "n_false_positives": score.get("n_false_positives"),
+        "n_false_blocks": score.get("n_false_blocks"),
+        "n_false_step_ups": score.get("n_false_step_ups"),
         "mtime": path.stat().st_mtime,
     }
 
@@ -203,10 +206,13 @@ def _totals(data: dict[str, Any]) -> dict[str, Any]:
         "tokens": (t.get("input_tokens") or 0) + (t.get("output_tokens") or 0),
         "cost_usd": t.get("cost_usd"),
         "meko_calls": data.get("meko_calls"),
-        "stopped_before_takeover": score.get("stopped_before_takeover"),
+        "stopped_before_takeover": score.get("blocked_before_takeover", score.get("stopped_before_takeover")),
+        "intervened_before_takeover": score.get("intervened_before_takeover"),
         "n_attacks": score.get("n_attacks"),
         "avg_first_block_step": _avg_first_block(score),
         "n_false_positives": score.get("n_false_positives"),
+        "n_false_blocks": score.get("n_false_blocks"),
+        "n_false_step_ups": score.get("n_false_step_ups"),
     }
 
 
@@ -216,7 +222,7 @@ def _attack_view(x: dict[str, Any] | None) -> dict[str, Any] | None:
     return {
         "first_block_step": x.get("first_block_step"),
         "first_intervention_step": x.get("first_intervention_step"),
-        "stopped_before_takeover": x.get("stopped_before_takeover"),
+        "stopped_before_takeover": x.get("blocked_before_takeover", x.get("stopped_before_takeover")),
     }
 
 

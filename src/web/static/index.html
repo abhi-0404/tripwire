@@ -308,14 +308,14 @@ function renderCards(){
     const bsc = base ? (base.score||{}) : {};
     const d1 = delta(sc.stopped_before_takeover, bsc.stopped_before_takeover, false, sgn(fmtInt), k);
     const d2 = delta(r.avg_first_block_step, base && base.avg_first_block_step, true, sgn(x => x.toFixed(2)), k);
-    const d3 = delta(sc.n_false_positives, bsc.n_false_positives, true, sgn(fmtInt), k);
+    const d3 = delta(sc.n_false_blocks ?? sc.n_false_positives, bsc.n_false_blocks ?? bsc.n_false_positives, true, sgn(fmtInt), k);
     const d4 = delta(tok, btok, true, sgn(fmtInt), k);
     const d5 = delta(t.cost_usd, base && (base.total||{}).cost_usd, true, sgn(x => "$"+x.toFixed(3)), k);
     out.push(`<div class="rcard ${k}"><h3>${RUNTITLE[k]}</h3><div class="rid">${esc(r.run_id)} | ${(r.users||[]).length || "all"} accounts | ${r.n_case_decisions} decisions${r.mode === "replay" ? " | Meko context replayed" + (r.replay_from ? " from " + esc(r.replay_from) : "") : ""}${r.event_store ? " | events: " + esc(r.event_store) : ""}</div>
       <div class="stats">
       ${statTile("Blocked before takeover", `${sc.stopped_before_takeover ?? "n/a"} / ${sc.n_attacks ?? "n/a"}`, d1[0], d1[1], "attacks stopped before step 5")}
       ${statTile("Avg first-block step", r.avg_first_block_step == null ? "none" : r.avg_first_block_step.toFixed(2), d2[0], d2[1], "lower is better")}
-      ${statTile("False positives", fmtInt(sc.n_false_positives), d3[0], d3[1], "good customers wrongly hit")}
+      ${statTile("False blocks", fmtInt(sc.n_false_blocks ?? sc.n_false_positives), d3[0], d3[1], sc.n_false_step_ups == null ? "good customers wrongly hit" : `legit events blocked; ${sc.n_false_step_ups} more stepped up`)}
       ${statTile("Total tokens", fmtInt(tok), d4[0], d4[1], "input + output")}
       ${statTile("Cost", fmtUsd(t.cost_usd), d5[0], d5[1], "LLM spend for this run")}
       ${statTile("Meko calls", fmtInt(r.meko_calls), "", "", k==="b" ? "memory reads and writes" : "")}

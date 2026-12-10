@@ -44,7 +44,7 @@ signal never becomes "knowledge" unless a human confirms the case.
 | `isolated` | the event, the account's history, its own past decisions on the account | baseline: agents that do not share memory |
 | `shared` | the above + team signals from Meko + confirmed playbooks | Tripwire |
 | `broadcast` | the above + every team signal and playbook pasted into the prompt | token baseline: "passing context the usual way" |
-| `replay` | exactly the Meko context recorded in a live `shared` run; all LLM calls live | 10-run benchmark without spending Meko quota |
+| `replay` | the Meko context (team signals, playbook hits, watchlist) recorded per event in a live `shared` run, plus the replay run's own case notes; all LLM calls live; a recorded event missing from the source counts as a `replay_miss` | 10-run benchmark without spending Meko quota |
 
 ## Reliability choices
 

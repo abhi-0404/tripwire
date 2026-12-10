@@ -57,8 +57,8 @@ playbook it matches.
 Return:
 - risk: low | medium | high
 - signal: one sentence a teammate can act on, naming the account and the concrete indicators
-- indicators: short machine-friendly tokens such as "asn:AS9009", "net24:203.0.113",
-  "fp:fp-mx7-01abc8", "payee:ACCT-MULE-12", "user:U0291" (only those present in the event)."""
+- indicators: short machine-friendly tokens such as "asn:AS64500", "net24:192.0.2",
+  "fp:fp-ab12-0c3d9e", "payee:ACCT-1029384", "user:U0001" (only those present in the event)."""
 
 CASE_SYSTEM = """You are the case agent in a bank's account-takeover (ATO) defence team. You decide what to do
 about the current event for this account:
@@ -102,8 +102,8 @@ is quieter (no failed-login burst, different IP addresses).
 Return:
 - title: short name for the pattern
 - playbook: 2-4 sentences: the sequence of steps and the infrastructure the attacker reused
-- indicators: reusable infrastructure tokens, generalised where it helps (e.g. "fp-prefix:fp-mx7",
-  "payee:ACCT-MULE-12", "asn:AS9009", "net24:203.0.113"). Do not include the victim's own normal devices.
+- indicators: reusable infrastructure tokens, generalised where it helps (e.g. "fp-prefix:fp-ab12",
+  "payee:ACCT-1029384", "asn:AS64500", "net24:192.0.2"). Do not include the victim's own normal devices.
 - early_warning: one sentence on which EARLY step to act on, and with which action, if these indicators reappear.
 Fraud-team practice: device fingerprints (and fingerprint families) and mule payee accounts used in a confirmed
 takeover are ATTACKER-OWNED. Attackers rotate IP addresses and networks cheaply but reuse devices and mule
