@@ -1,0 +1,231 @@
+"""Tests for the synthetic event generator."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from tripwire import datagen
+
+SEED = 7
+
+
+@pytest.fixture(scope="module")
+def stream():
+    events, truth = datagen.build(SEED)
+    return events, truth, {e["event_id"]: e for e in events}
+
+
+def test_determinism_same_seed_identical_bytes(tmp_path: Path):
+    a = tmp_path / "a"
+    b = tmp_path / "b"
+    datagen.write(SEED, a)
+    datagen.write(SEED, b)
+    for name in ("events.jsonl", "ground_truth.json"):
+        assert (a / name).read_bytes() == (b / name).read_bytes()
+
+
+def test_different_seed_differs():
+    e1, _ = datagen.build(1)
+    e2, _ = datagen.build(2)
+    assert e1 != e2
+
+
+def test_cli_writes_files(tmp_path: Path):
+    assert datagen.main(["--seed", str(SEED), "--out", str(tmp_path)]) == 0
+    assert (tmp_path / "events.jsonl").stat().st_size < 1_000_000
+    assert (tmp_path / "ground_truth.json").exists()
+
+
+def test_event_count_and_users(stream):
+    events, _, _ = stream
+    assert 1800 <= len(events) <= 2200
+    users = {e["user_id"] for e in events}
+    assert len(users) == 300
+    assert users == {f"U{i:04d}" for i in range(1, 301)}
+
+
+def test_event_schema(stream):
+    events, _, _ = stream
+    fields = {"event_id", "ts", "user_id", "channel", "type", "ip", "asn", "country",
+              "city", "device_fp", "amount", "payee", "details", "attack_id", "attack_step"}
+    for e in events:
+        assert set(e) == fields
+        assert e["channel"] in {"login", "device", "support", "txn"}
+        assert e["ts"].endswith("Z")
+    assert len({e["event_id"] for e in events}) == len(events)
+    assert events[0]["event_id"] == "E00001"
+
+
+def test_chronological_and_span(stream):
+    events, _, _ = stream
+    ts = [e["ts"] for e in events]
+    assert ts == sorted(ts)
+    assert ts[0] >= "2026-11-01T00:00:00Z"
+    assert ts[-1] < "2026-11-15T00:00:00Z"
+    ids = [e["event_id"] for e in events]
+    assert ids == sorted(ids)
+
+
+def test_attack_steps_complete_and_ordered(stream):
+    events, truth, by_id = stream
+    assert len(truth["attacks"]) == 8
+    for a in truth["attacks"]:
+        steps = a["steps"]
+        assert {s["step"] for s in steps} == {1, 2, 3, 4, 5}
+        nums = [s["step"] for s in steps]
+        assert nums == sorted(nums)
+        tss = [s["ts"] for s in steps]
+        assert tss == sorted(tss)
+        for s in steps:
+            ev = by_id[s["event_id"]]
+            assert ev["attack_id"] == a["attack_id"]
+            assert ev["attack_step"] == s["step"]
+            assert ev["user_id"] == a["user_id"]
+        assert steps[-1]["event_id"] == a["takeover_event_id"]
+        assert steps[-1]["step"] == 5
+        assert by_id[a["takeover_event_id"]]["type"] == "transfer"
+
+
+def test_attack_waves_and_campaigns(stream):
+    _, truth, _ = stream
+    atk = truth["attacks"]
+    assert sum(1 for a in atk if a["wave"] == 1 and a["campaign"] == "C1") == 4
+    assert sum(1 for a in atk if a["wave"] == 2 and a["campaign"] == "C1") == 3
+    assert sum(1 for a in atk if a["wave"] == 2 and a["campaign"] == "C2") == 1
+    assert len({a["user_id"] for a in atk}) == 8
+
+
+def _infra(attack, by_id):
+    evs = [by_id[s["event_id"]] for s in attack["steps"]]
+    login = next(e for e in evs if e["attack_step"] == 2 and e["type"] == "login_success")
+    payee = next(e for e in evs if e["type"] == "payee_added")
+    return {
+        "net24": login["ip"].rsplit(".", 1)[0],
+        "asn": login["asn"],
+        "fp_prefix": login["device_fp"].rsplit("-", 1)[0],
+        "payee": payee["payee"],
+        "n_failed": sum(1 for e in evs if e["type"] == "login_failed"),
+    }
+
+
+HOSTING = {"AS9009", "AS14061", "AS16276", "AS20473", "AS24940", "AS60068",
+           "AS49981", "AS202425", "AS396982", "AS212238"}
+
+
+def _split(truth, by_id):
+    w1 = [_infra(a, by_id) for a in truth["attacks"] if a["wave"] == 1]
+    w2 = [_infra(a, by_id) for a in truth["attacks"] if a["wave"] == 2 and a["campaign"] == "C1"]
+    return w1, w2
+
+
+def test_wave1_is_loud(stream):
+    _, truth, by_id = stream
+    w1, _ = _split(truth, by_id)
+    assert len({i["net24"] for i in w1}) == 1  # one /24 in wave 1
+    assert {i["asn"] for i in w1} == {"AS9009"}
+    assert all(i["n_failed"] >= 5 for i in w1)
+
+
+def test_wave2_c1_is_stealthy(stream):
+    _, truth, by_id = stream
+    w1, w2 = _split(truth, by_id)
+    assert len(w2) == 3
+    assert len({i["net24"] for i in w2}) == 3  # different network per attack
+    for i in w2:
+        assert i["n_failed"] <= 1
+        assert i["asn"] not in HOSTING
+        assert i["net24"] not in {x["net24"] for x in w1}
+
+
+def test_wave2_c1_shares_fp_family_and_mule_with_wave1(stream):
+    _, truth, by_id = stream
+    w1, w2 = _split(truth, by_id)
+    for i in w2:
+        assert i["fp_prefix"] == w1[0]["fp_prefix"] == "fp-mx7"
+        assert i["payee"] in {x["payee"] for x in w1}
+    fps = [by_id[s["event_id"]]["device_fp"] for a in truth["attacks"] for s in a["steps"]
+           if s["step"] == 2 and a["campaign"] == "C1"
+           and by_id[s["event_id"]]["type"] == "login_success"]
+    assert len(set(fps)) == len(fps) == 7  # a fresh fingerprint per attack
+    for a in truth["attacks"]:
+        assert a["infra"]["fp_family"] == ("fp-mx7-" if a["campaign"] == "C1" else "fp-qz4-")
+
+
+def test_c2_uses_fresh_infrastructure(stream):
+    _, truth, by_id = stream
+    w1, _ = _split(truth, by_id)
+    c2 = [_infra(a, by_id) for a in truth["attacks"] if a["campaign"] == "C2"][0]
+    assert c2["net24"] not in {x["net24"] for x in w1}
+    assert c2["asn"] not in {x["asn"] for x in w1}
+    assert c2["fp_prefix"] not in {x["fp_prefix"] for x in w1}
+    assert c2["payee"] not in {x["payee"] for x in w1}
+    assert c2["n_failed"] >= 5  # C2 stays loud
+
+
+def test_stealth_support_gap(stream):
+    _, truth, by_id = stream
+    from datetime import datetime
+
+    def t(e):
+        return datetime.fromisoformat(e["ts"].replace("Z", "+00:00"))
+
+    for a in truth["attacks"]:
+        if not (a["wave"] == 2 and a["campaign"] == "C1"):
+            continue
+        evs = [by_id[s["event_id"]] for s in a["steps"]]
+        login = next(e for e in evs if e["attack_step"] == 2 and e["type"] == "login_success")
+        support = next(e for e in evs if e["attack_step"] == 3)
+        gap = (t(support) - t(login)).total_seconds() / 3600
+        assert 2 <= gap <= 12
+
+
+def test_attack_step_shapes(stream):
+    _, truth, by_id = stream
+    for a in truth["attacks"]:
+        stealth = a["wave"] == 2 and a["campaign"] == "C1"
+        evs = [by_id[s["event_id"]] for s in a["steps"]]
+        step = lambda n: [e for e in evs if e["attack_step"] == n]  # noqa: E731
+        assert all(e["type"] == "login_failed" for e in step(1))
+        assert (len(step(1)) <= 1) if stealth else (len(step(1)) >= 5)
+        assert any(e["type"] == "login_success" for e in step(2))
+        assert step(3)[0]["channel"] == "support"
+        assert step(3)[0]["type"] in {"password_reset_request", "sim_swap_request",
+                                      "email_change_request"}
+        s4 = step(4)
+        assert s4[0]["type"] == "payee_added"
+        assert all(1 <= e["amount"] <= 5 for e in s4[1:]) and 2 <= len(s4) <= 3
+        assert step(5)[0]["amount"] >= 2500
+        assert {e["payee"] for e in s4} == {step(5)[0]["payee"]}
+
+def test_fraud_ring(stream):
+    events, truth, by_id = stream
+    ring = truth["ring"]
+    assert len(set(ring["user_ids"])) == 6
+    evs = [by_id[i] for i in ring["event_ids"]]
+    assert {e["device_fp"] for e in evs} == {ring["device_fp"]}
+    assert {e["user_id"] for e in evs} == set(ring["user_ids"])
+    assert {e["payee"] for e in evs if e["payee"]} == {ring["payee"]}
+    assert all(e["amount"] < 100 for e in evs if e["type"] == "transfer")
+    logins = [e for e in evs if e["type"] == "login_success"]
+    assert len(logins) == 6
+    assert logins[-1]["ts"] > "2026-11-10"
+
+
+def test_public_view_strips_ground_truth(stream):
+    events, _, _ = stream
+    assert any(e["attack_id"] for e in events)
+    for e in events:
+        pv = datagen.public_view(e)
+        assert "attack_id" not in pv and "attack_step" not in pv
+        assert set(pv) == set(e) - {"attack_id", "attack_step"}
+    # input not mutated
+    assert "attack_id" in events[0]
+
+
+def test_benign_events_have_no_labels(stream):
+    events, _, _ = stream
+    for e in events:
+        if e["attack_id"] is None:
+            assert e["attack_step"] is None

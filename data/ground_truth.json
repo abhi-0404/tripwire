@@ -1,0 +1,667 @@
+{
+  "attacks": [
+    {
+      "attack_id": "A01",
+      "campaign": "C1",
+      "wave": 1,
+      "user_id": "U0291",
+      "steps": [
+        {
+          "step": 1,
+          "event_id": "E00554",
+          "ts": "2026-11-02T17:35:57Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E00556",
+          "ts": "2026-11-02T17:36:39Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E00558",
+          "ts": "2026-11-02T17:37:19Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E00559",
+          "ts": "2026-11-02T17:37:38Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E00560",
+          "ts": "2026-11-02T17:37:55Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E00562",
+          "ts": "2026-11-02T17:38:13Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E00564",
+          "ts": "2026-11-02T17:38:43Z"
+        },
+        {
+          "step": 2,
+          "event_id": "E00565",
+          "ts": "2026-11-02T17:45:46Z"
+        },
+        {
+          "step": 2,
+          "event_id": "E00566",
+          "ts": "2026-11-02T17:45:50Z"
+        },
+        {
+          "step": 3,
+          "event_id": "E00575",
+          "ts": "2026-11-02T19:20:54Z"
+        },
+        {
+          "step": 4,
+          "event_id": "E00608",
+          "ts": "2026-11-03T03:44:18Z"
+        },
+        {
+          "step": 4,
+          "event_id": "E00612",
+          "ts": "2026-11-03T03:56:46Z"
+        },
+        {
+          "step": 5,
+          "event_id": "E00667",
+          "ts": "2026-11-03T16:11:26Z"
+        }
+      ],
+      "stuffing_event_ids": [
+        "E00555",
+        "E00557",
+        "E00561",
+        "E00563"
+      ],
+      "takeover_event_id": "E00667",
+      "infra": {
+        "ips": [
+          "203.0.113.37",
+          "203.0.113.52"
+        ],
+        "asn": "AS9009",
+        "device_fp": "fp-mx7-01abc8",
+        "fp_family": "fp-mx7-",
+        "payee": "ACCT-MULE-12"
+      }
+    },
+    {
+      "attack_id": "A02",
+      "campaign": "C1",
+      "wave": 1,
+      "user_id": "U0263",
+      "steps": [
+        {
+          "step": 1,
+          "event_id": "E00814",
+          "ts": "2026-11-04T22:46:27Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E00818",
+          "ts": "2026-11-04T22:47:09Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E00819",
+          "ts": "2026-11-04T22:47:35Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E00820",
+          "ts": "2026-11-04T22:48:13Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E00821",
+          "ts": "2026-11-04T22:48:48Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E00822",
+          "ts": "2026-11-04T22:49:16Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E00823",
+          "ts": "2026-11-04T22:49:35Z"
+        },
+        {
+          "step": 2,
+          "event_id": "E00827",
+          "ts": "2026-11-04T23:17:09Z"
+        },
+        {
+          "step": 2,
+          "event_id": "E00828",
+          "ts": "2026-11-04T23:17:13Z"
+        },
+        {
+          "step": 3,
+          "event_id": "E00845",
+          "ts": "2026-11-05T04:22:53Z"
+        },
+        {
+          "step": 4,
+          "event_id": "E00898",
+          "ts": "2026-11-05T13:23:27Z"
+        },
+        {
+          "step": 4,
+          "event_id": "E00900",
+          "ts": "2026-11-05T13:35:12Z"
+        },
+        {
+          "step": 5,
+          "event_id": "E00962",
+          "ts": "2026-11-06T01:06:50Z"
+        }
+      ],
+      "stuffing_event_ids": [
+        "E00815",
+        "E00816",
+        "E00817"
+      ],
+      "takeover_event_id": "E00962",
+      "infra": {
+        "ips": [
+          "203.0.113.48",
+          "203.0.113.52"
+        ],
+        "asn": "AS9009",
+        "device_fp": "fp-mx7-23683b",
+        "fp_family": "fp-mx7-",
+        "payee": "ACCT-MULE-11"
+      }
+    },
+    {
+      "attack_id": "A03",
+      "campaign": "C1",
+      "wave": 1,
+      "user_id": "U0176",
+      "steps": [
+        {
+          "step": 1,
+          "event_id": "E00980",
+          "ts": "2026-11-06T05:24:40Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E00982",
+          "ts": "2026-11-06T05:25:14Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E00983",
+          "ts": "2026-11-06T05:25:58Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E00985",
+          "ts": "2026-11-06T05:26:13Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E00987",
+          "ts": "2026-11-06T05:26:53Z"
+        },
+        {
+          "step": 2,
+          "event_id": "E00991",
+          "ts": "2026-11-06T05:42:55Z"
+        },
+        {
+          "step": 2,
+          "event_id": "E00992",
+          "ts": "2026-11-06T05:42:59Z"
+        },
+        {
+          "step": 3,
+          "event_id": "E01021",
+          "ts": "2026-11-06T09:44:29Z"
+        },
+        {
+          "step": 4,
+          "event_id": "E01056",
+          "ts": "2026-11-06T15:30:56Z"
+        },
+        {
+          "step": 4,
+          "event_id": "E01058",
+          "ts": "2026-11-06T15:40:47Z"
+        },
+        {
+          "step": 4,
+          "event_id": "E01059",
+          "ts": "2026-11-06T15:46:57Z"
+        },
+        {
+          "step": 5,
+          "event_id": "E01131",
+          "ts": "2026-11-07T08:20:17Z"
+        }
+      ],
+      "stuffing_event_ids": [
+        "E00981",
+        "E00984",
+        "E00986"
+      ],
+      "takeover_event_id": "E01131",
+      "infra": {
+        "ips": [
+          "203.0.113.52",
+          "203.0.113.79"
+        ],
+        "asn": "AS9009",
+        "device_fp": "fp-mx7-a80daa",
+        "fp_family": "fp-mx7-",
+        "payee": "ACCT-MULE-12"
+      }
+    },
+    {
+      "attack_id": "A04",
+      "campaign": "C1",
+      "wave": 1,
+      "user_id": "U0266",
+      "steps": [
+        {
+          "step": 1,
+          "event_id": "E01248",
+          "ts": "2026-11-08T03:29:16Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E01250",
+          "ts": "2026-11-08T03:29:45Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E01251",
+          "ts": "2026-11-08T03:30:08Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E01252",
+          "ts": "2026-11-08T03:30:45Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E01254",
+          "ts": "2026-11-08T03:31:23Z"
+        },
+        {
+          "step": 2,
+          "event_id": "E01255",
+          "ts": "2026-11-08T03:50:59Z"
+        },
+        {
+          "step": 2,
+          "event_id": "E01256",
+          "ts": "2026-11-08T03:51:03Z"
+        },
+        {
+          "step": 3,
+          "event_id": "E01260",
+          "ts": "2026-11-08T04:26:10Z"
+        },
+        {
+          "step": 4,
+          "event_id": "E01279",
+          "ts": "2026-11-08T09:38:12Z"
+        },
+        {
+          "step": 4,
+          "event_id": "E01280",
+          "ts": "2026-11-08T09:43:00Z"
+        },
+        {
+          "step": 5,
+          "event_id": "E01316",
+          "ts": "2026-11-08T17:46:01Z"
+        }
+      ],
+      "stuffing_event_ids": [
+        "E01246",
+        "E01249",
+        "E01253"
+      ],
+      "takeover_event_id": "E01316",
+      "infra": {
+        "ips": [
+          "203.0.113.52",
+          "203.0.113.91"
+        ],
+        "asn": "AS9009",
+        "device_fp": "fp-mx7-6e9c9c",
+        "fp_family": "fp-mx7-",
+        "payee": "ACCT-MULE-12"
+      }
+    },
+    {
+      "attack_id": "A05",
+      "campaign": "C1",
+      "wave": 2,
+      "user_id": "U0021",
+      "steps": [
+        {
+          "step": 1,
+          "event_id": "E01586",
+          "ts": "2026-11-11T08:31:24Z"
+        },
+        {
+          "step": 2,
+          "event_id": "E01587",
+          "ts": "2026-11-11T08:35:57Z"
+        },
+        {
+          "step": 2,
+          "event_id": "E01588",
+          "ts": "2026-11-11T08:36:01Z"
+        },
+        {
+          "step": 3,
+          "event_id": "E01602",
+          "ts": "2026-11-11T12:15:15Z"
+        },
+        {
+          "step": 4,
+          "event_id": "E01616",
+          "ts": "2026-11-11T14:23:53Z"
+        },
+        {
+          "step": 4,
+          "event_id": "E01617",
+          "ts": "2026-11-11T14:28:47Z"
+        },
+        {
+          "step": 4,
+          "event_id": "E01620",
+          "ts": "2026-11-11T14:46:15Z"
+        },
+        {
+          "step": 5,
+          "event_id": "E01652",
+          "ts": "2026-11-11T20:04:57Z"
+        }
+      ],
+      "stuffing_event_ids": [],
+      "takeover_event_id": "E01652",
+      "infra": {
+        "ips": [
+          "117.99.69.72"
+        ],
+        "asn": "AS9829",
+        "device_fp": "fp-mx7-749225",
+        "fp_family": "fp-mx7-",
+        "payee": "ACCT-MULE-11"
+      }
+    },
+    {
+      "attack_id": "A06",
+      "campaign": "C2",
+      "wave": 2,
+      "user_id": "U0033",
+      "steps": [
+        {
+          "step": 1,
+          "event_id": "E01706",
+          "ts": "2026-11-12T10:04:20Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E01708",
+          "ts": "2026-11-12T10:04:53Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E01709",
+          "ts": "2026-11-12T10:05:29Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E01710",
+          "ts": "2026-11-12T10:06:06Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E01711",
+          "ts": "2026-11-12T10:06:25Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E01712",
+          "ts": "2026-11-12T10:06:45Z"
+        },
+        {
+          "step": 1,
+          "event_id": "E01714",
+          "ts": "2026-11-12T10:07:13Z"
+        },
+        {
+          "step": 2,
+          "event_id": "E01718",
+          "ts": "2026-11-12T10:32:13Z"
+        },
+        {
+          "step": 2,
+          "event_id": "E01719",
+          "ts": "2026-11-12T10:32:17Z"
+        },
+        {
+          "step": 3,
+          "event_id": "E01744",
+          "ts": "2026-11-12T15:24:54Z"
+        },
+        {
+          "step": 4,
+          "event_id": "E01779",
+          "ts": "2026-11-12T20:32:07Z"
+        },
+        {
+          "step": 4,
+          "event_id": "E01781",
+          "ts": "2026-11-12T20:43:13Z"
+        },
+        {
+          "step": 5,
+          "event_id": "E01815",
+          "ts": "2026-11-13T04:20:24Z"
+        }
+      ],
+      "stuffing_event_ids": [
+        "E01704",
+        "E01705",
+        "E01713"
+      ],
+      "takeover_event_id": "E01815",
+      "infra": {
+        "ips": [
+          "198.51.100.143",
+          "198.51.100.88"
+        ],
+        "asn": "AS14061",
+        "device_fp": "fp-qz4-09495c",
+        "fp_family": "fp-qz4-",
+        "payee": "ACCT-MULE-31"
+      }
+    },
+    {
+      "attack_id": "A07",
+      "campaign": "C1",
+      "wave": 2,
+      "user_id": "U0293",
+      "steps": [
+        {
+          "step": 1,
+          "event_id": "E01672",
+          "ts": "2026-11-12T02:56:40Z"
+        },
+        {
+          "step": 2,
+          "event_id": "E01674",
+          "ts": "2026-11-12T03:03:18Z"
+        },
+        {
+          "step": 2,
+          "event_id": "E01675",
+          "ts": "2026-11-12T03:03:22Z"
+        },
+        {
+          "step": 3,
+          "event_id": "E01724",
+          "ts": "2026-11-12T11:32:22Z"
+        },
+        {
+          "step": 4,
+          "event_id": "E01733",
+          "ts": "2026-11-12T12:54:50Z"
+        },
+        {
+          "step": 4,
+          "event_id": "E01735",
+          "ts": "2026-11-12T12:58:47Z"
+        },
+        {
+          "step": 5,
+          "event_id": "E01765",
+          "ts": "2026-11-12T17:43:28Z"
+        }
+      ],
+      "stuffing_event_ids": [],
+      "takeover_event_id": "E01765",
+      "infra": {
+        "ips": [
+          "49.36.131.237"
+        ],
+        "asn": "AS55836",
+        "device_fp": "fp-mx7-6fa2bb",
+        "fp_family": "fp-mx7-",
+        "payee": "ACCT-MULE-12"
+      }
+    },
+    {
+      "attack_id": "A08",
+      "campaign": "C1",
+      "wave": 2,
+      "user_id": "U0109",
+      "steps": [
+        {
+          "step": 1,
+          "event_id": "E01788",
+          "ts": "2026-11-12T23:08:04Z"
+        },
+        {
+          "step": 2,
+          "event_id": "E01790",
+          "ts": "2026-11-12T23:18:49Z"
+        },
+        {
+          "step": 2,
+          "event_id": "E01791",
+          "ts": "2026-11-12T23:18:53Z"
+        },
+        {
+          "step": 3,
+          "event_id": "E01805",
+          "ts": "2026-11-13T01:35:01Z"
+        },
+        {
+          "step": 4,
+          "event_id": "E01822",
+          "ts": "2026-11-13T05:15:27Z"
+        },
+        {
+          "step": 4,
+          "event_id": "E01824",
+          "ts": "2026-11-13T05:22:07Z"
+        },
+        {
+          "step": 4,
+          "event_id": "E01825",
+          "ts": "2026-11-13T05:36:41Z"
+        },
+        {
+          "step": 5,
+          "event_id": "E01836",
+          "ts": "2026-11-13T09:58:03Z"
+        }
+      ],
+      "stuffing_event_ids": [],
+      "takeover_event_id": "E01836",
+      "infra": {
+        "ips": [
+          "49.36.0.98"
+        ],
+        "asn": "AS55836",
+        "device_fp": "fp-mx7-a7d035",
+        "fp_family": "fp-mx7-",
+        "payee": "ACCT-MULE-12"
+      }
+    }
+  ],
+  "ring": {
+    "ring_id": "R1",
+    "device_fp": "fp-ring-3b9e1f",
+    "payee": "ACCT-RING-77",
+    "user_ids": [
+      "U0226",
+      "U0289",
+      "U0190",
+      "U0054",
+      "U0066",
+      "U0133"
+    ],
+    "event_ids": [
+      "E00586",
+      "E00587",
+      "E00588",
+      "E00589",
+      "E00838",
+      "E00839",
+      "E00841",
+      "E00842",
+      "E01083",
+      "E01084",
+      "E01087",
+      "E01091",
+      "E01339",
+      "E01340",
+      "E01343",
+      "E01344",
+      "E01538",
+      "E01539",
+      "E01541",
+      "E01545",
+      "E01547",
+      "E01863",
+      "E01864",
+      "E01868",
+      "E01869"
+    ]
+  },
+  "summary": {
+    "seed": 7,
+    "total_events": 1984,
+    "users": 300,
+    "days": 14,
+    "events_by_channel": {
+      "device": 123,
+      "login": 1420,
+      "support": 20,
+      "txn": 421
+    },
+    "fraud_events": 126,
+    "benign_events": 1858,
+    "attacks": 8,
+    "attacks_wave1": 4,
+    "attacks_wave2": 4,
+    "attacks_campaign_C1": 7,
+    "attacks_campaign_C2": 1,
+    "ring_accounts": 6
+  }
+}
