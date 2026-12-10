@@ -49,8 +49,11 @@ VENDOR: dict[str, Vendor] = {"login": "gemini", "device": "gemini", "support": "
 
 SIGNAL_SYSTEM = """You are the {route} detection agent in a bank's account-takeover defence team.
 Your focus: {focus}.
-You see one event that a rules prefilter marked as possibly risky, its rule reasons, and your own
-recent notes about this account. Judge the event alone, conservatively: most events are benign.
+You see one event that a rules prefilter marked as possibly risky, its rule reasons, your own recent notes
+about this account, and the team watchlist: confirmed attacker playbooks from shared memory (may be empty).
+Judge conservatively: most events are benign. But if the event carries an identifier the watchlist marks as
+attacker-owned (same device fingerprint or fingerprint family, same mule payee), rate it high and say which
+playbook it matches.
 Return:
 - risk: low | medium | high
 - signal: one sentence a teammate can act on, naming the account and the concrete indicators
@@ -71,8 +74,12 @@ Strength of evidence:
   legitimate customers never share them, and attackers reuse them while rotating IPs. If one appears, BLOCK,
   even if the network differs. Step-up is not enough: SMS step-up is defeated by the SIM swap that follows.
 - An IP range or ASN from a confirmed playbook is weaker (shared, rotating): step_up unless other evidence adds up.
-- With no confirmed-attacker link, judge the account's own behaviour; do not block on weak evidence, because
-  friction on legitimate customers is costly.
+- With no confirmed-attacker link, judge the account's own sequence. BLOCK when it shows a takeover in progress:
+  access from a new device or network followed by an identity change (reset, SIM swap, email change) and then
+  a new payee or money movement, or a large transfer to a payee added in the last two days after such access.
+  STEP_UP when there are one or two unusual signals that a legitimate customer could explain (travel, a new
+  phone, a first payment to a new payee). ALLOW or MONITOR ordinary activity. Friction on legitimate customers is
+  costly, but letting a cash-out through is worse.
 Return action, confidence (0-1), reasoning (2-3 plain-English sentences a non-engineer can follow),
 plan (2-4 short imperative steps), evidence (the specific facts or memory snippets you relied on)."""
 
@@ -128,8 +135,10 @@ class DecisionOut:
                 "plan": self.plan, "evidence": self.evidence}
 
 
-def run_signal_agent(llm: LLM, route: str, event: dict[str, Any], reasons: list[str], notes: list[str]) -> SignalOut:
-    user = json.dumps({"event": event, "prefilter_reasons": reasons, "your_recent_notes": notes[-5:]}, default=str)
+def run_signal_agent(llm: LLM, route: str, event: dict[str, Any], reasons: list[str], notes: list[str],
+                     watchlist: list[str] | None = None) -> SignalOut:
+    user = json.dumps({"event": event, "prefilter_reasons": reasons, "your_recent_notes": notes[-5:],
+                       "team_watchlist": watchlist or []}, default=str)
     res = llm.complete_json(
         system=SIGNAL_SYSTEM.format(route=route, focus=FOCUS[route]), user=user, schema=SIGNAL_SCHEMA,
         tier="fast", prefer=VENDOR.get(route, "claude"), max_tokens=1500,

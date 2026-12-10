@@ -17,7 +17,7 @@ import anthropic
 
 from pathlib import Path
 
-from .config import RUNS_DIR, Settings
+from .config import RUNS_DIR, Settings, read_json, write_json_atomic
 
 Vendor = Literal["claude", "gemini"]
 Tier = Literal["fast", "smart"]
@@ -53,20 +53,34 @@ class SpendLedger:
 
     @property
     def total(self) -> float:
-        if self.path.exists():
-            return float(json.loads(self.path.read_text(encoding="utf-8")).get("total_usd", 0.0))
-        return 0.0
+        return float(read_json(self.path, {}).get("total_usd", 0.0))
 
     def check(self) -> None:
         if self.total >= self.cap:
             raise SpendCapReached(f"LLM spend cap ${self.cap:.2f} reached (see {self.path})")
 
     def add(self, usd: float) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        data = json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {}
+        data = read_json(self.path, {})
         data["total_usd"] = round(float(data.get("total_usd", 0.0)) + usd, 6)
         data["calls"] = int(data.get("calls", 0)) + 1
-        self.path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        write_json_atomic(self.path, data)
+
+
+def validate(data: dict[str, Any], schema: dict[str, Any]) -> dict[str, Any]:
+    """Check required keys and enum values (normalising case); raise LLMError so the caller can fall back."""
+    props = schema.get("properties", {})
+    for key in schema.get("required", []):
+        if key not in data:
+            raise LLMError(f"missing key {key!r}")
+    for key, spec in props.items():
+        if key in data and "enum" in spec:
+            val = str(data[key]).strip().lower()
+            if val not in spec["enum"]:
+                raise LLMError(f"{key}={data[key]!r} not in {spec['enum']}")
+            data[key] = val
+        if key in data and spec.get("type") == "array" and not isinstance(data[key], list):
+            data[key] = [data[key]] if data[key] else []
+    return data
 
 
 @dataclass
@@ -143,7 +157,9 @@ class LLM:
                     result = (self._call_claude if vendor == "claude" else self._call_gemini)(
                         system, user, schema, tier, max_tokens
                     )
-                except Exception as exc:  # vendor failure: try the other one
+                    self.ledger.add(result.cost_usd)  # paid for even if the output turns out invalid
+                    result.data = validate(result.data, schema)
+                except Exception as exc:  # vendor failure or invalid output: try the other one
                     msg = str(exc)
                     errors.append(f"{vendor}: {type(exc).__name__}: {msg[:160]}")
                     if vendor == "gemini" and ("API_KEY_INVALID" in msg or "PERMISSION_DENIED" in msg):
@@ -152,7 +168,6 @@ class LLM:
                     break
                 result.errors = errors
                 result.fallback_from = prefer if vendor != prefer else None
-                self.ledger.add(result.cost_usd)
                 return result
             else:
                 errors.append(f"{vendor}: not configured")

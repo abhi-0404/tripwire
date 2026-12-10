@@ -78,20 +78,21 @@ def audit_report(run: dict[str, Any], explanations: dict[str, dict[str, Any]]) -
         f"- Events reviewed by agents: {run['n_selected']}; escalated to the case agent: {run['n_escalated']}; "
         f"case decisions: {run['n_case_decisions']}",
         f"- Actions: " + ", ".join(f"{k} {v}" for k, v in sorted(actions.items())),
-        f"- Attacks stopped before takeover: **{sc['stopped_before_takeover']}/{sc['n_attacks']}**; "
+        f"- Attacks blocked before takeover: **{sc.get('blocked_before_takeover', '?')}/{sc['n_attacks']}** "
+        f"(any intervention: {sc.get('intervened_before_takeover', sc.get('stopped_before_takeover'))}); "
         f"false positives: **{sc['n_false_positives']}** events on {len(sc['false_positive_users'])} accounts",
         f"- LLM: {tot['calls']} calls, {tot['input_tokens']} input / {tot['output_tokens']} output tokens, "
         f"${tot['cost_usd']:.4f}; Meko calls: {run['meko_calls']}",
         "",
         "## Attacks",
         "",
-        "| Attack | Crew | Wave | Account | First intervention | First block | Stopped before takeover |",
+        "| Attack | Crew | Wave | Account | First intervention | First block | Blocked before takeover |",
         "|---|---|---|---|---|---|---|",
     ]
     for a in sc["attacks"]:
         lines.append(f"| {a['attack_id']} | {a['campaign']} | {a['wave']} | {a['user_id']} | "
                      f"{a['first_intervention_action'] or '-'} at step {a['first_intervention_step'] or '-'} | "
-                     f"step {a['first_block_step'] or '-'} | {'yes' if a['stopped_before_takeover'] else 'NO'} |")
+                     f"step {a['first_block_step'] or '-'} | {'yes' if a.get('blocked_before_takeover') else 'NO'} |")
     if run.get("learned_patterns"):
         lines += ["", "## Playbooks learned from analyst-confirmed cases", ""]
         for p in run["learned_patterns"]:
@@ -133,6 +134,9 @@ async def store_artifact(run: dict[str, Any], report: str) -> Any:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from .pipeline import utf8_stdout
+
+    utf8_stdout()
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("run_id")
     p.add_argument("--max", type=int, default=12)

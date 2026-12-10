@@ -14,7 +14,7 @@ from typing import Any
 from mcp import ClientSession
 from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
 
-from .config import RUNS_DIR, Settings
+from .config import RUNS_DIR, Settings, read_json, write_json_atomic
 
 USER_AGENT = "tripwire/0.1 (meko-mcp-client)"
 
@@ -38,9 +38,7 @@ class CallBudget:
         self.path = path
 
     def _read(self) -> dict[str, int]:
-        if self.path.exists():
-            return json.loads(self.path.read_text(encoding="utf-8"))
-        return {}
+        return read_json(self.path, {})
 
     @property
     def used(self) -> int:
@@ -53,8 +51,7 @@ class CallBudget:
         if sum(counts.values()) >= self.limit:
             raise BudgetExceeded(f"Meko call budget of {self.limit} reached (see {self.path})")
         counts[tool] = counts.get(tool, 0) + 1
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps(counts, indent=2, sort_keys=True), encoding="utf-8")
+        write_json_atomic(self.path, counts)
 
 
 class MekoClient:

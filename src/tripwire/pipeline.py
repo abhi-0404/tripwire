@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import sys
 import time
 import uuid
 from collections import defaultdict
@@ -92,6 +93,8 @@ class Row:
     evidence: list[str] = field(default_factory=list)
     recalled: list[str] = field(default_factory=list)
     context: list[str] = field(default_factory=list)  # exactly what the case agent was shown as context
+    meko_context: list[str] | None = None  # the part of `context` retrieved from Meko (None: no Meko lookup)
+    watchlist: list[str] = field(default_factory=list)  # confirmed playbooks the signal agent was shown
     context_tokens_est: int = 0
     pattern_hits: int = 0
     inherited: bool = False
@@ -115,17 +118,27 @@ def score_run(rows: list[Row], events: list[dict[str, Any]], truth: dict[str, An
             "first_intervention_step": by_id[first.event_id]["attack_step"] if first else None,
             "first_intervention_action": first.action if first else None,
             "first_block_step": by_id[first_block.event_id]["attack_step"] if first_block else None,
-            "stopped_before_takeover": bool(first and by_id[first.event_id]["ts"] < takeover_ts),
+            # step_up or block before the takeover event
+            "intervened_before_takeover": bool(first and by_id[first.event_id]["ts"] < takeover_ts),
+            # block before the takeover event (the stricter, headline metric)
+            "blocked_before_takeover": bool(first_block and by_id[first_block.event_id]["ts"] < takeover_ts),
         })
+        attacks[-1]["stopped_before_takeover"] = attacks[-1]["intervened_before_takeover"]  # older readers
     fps = [r.event_id for r in rows if r.action in INTERVENE and by_id[r.event_id].get("attack_id") is None]
     fp_users = sorted({by_id[e]["user_id"] for e in fps})
+    false_blocks = [e for e in fps if acted[e].action == "block"]
     return {
         "attacks": attacks,
-        "stopped_before_takeover": sum(a["stopped_before_takeover"] for a in attacks),
+        "intervened_before_takeover": sum(a["intervened_before_takeover"] for a in attacks),
+        "blocked_before_takeover": sum(a["blocked_before_takeover"] for a in attacks),
+        "stopped_before_takeover": sum(a["intervened_before_takeover"] for a in attacks),  # older readers
         "n_attacks": len(attacks),
         "false_positive_events": fps,
         "n_false_positives": len(fps),
         "false_positive_users": fp_users,
+        "false_block_events": false_blocks,      # legitimate activity blocked (harmful)
+        "n_false_blocks": len(false_blocks),
+        "n_false_step_ups": len(fps) - len(false_blocks),  # legitimate activity challenged (friction)
     }
 
 
@@ -146,6 +159,12 @@ class Runner:
         self.rows: list[Row] = []
         self.broadcast_log: list[str] = []  # broadcast mode: all team signals, pasted into every prompt
         self.replay: dict[str, list[str]] | None = None  # replay mode: event_id -> recorded Meko context
+        self.replay_watch: dict[str, list[str]] = {}       # replay mode: event_id -> recorded watchlist
+        self.playbook_texts: list[str] = []                # broadcast mode: playbooks pasted to signal agents
+        self.watchlist: list[str] = []
+        self.watch_version = 0
+        self.watch_attempts = 0
+        self.replay_misses = 0
 
     # ------------------------------------------------------------- analyst loop
     async def process_due(self, now: float) -> None:
@@ -172,6 +191,7 @@ class Runner:
                 f"Indicators: {', '.join(pattern['indicators'])}. Early warning: {pattern['early_warning']}")
         if not self.mem:  # broadcast mode: the playbook is pasted into every later prompt instead
             self.broadcast_log.append(text)
+            self.playbook_texts.append(text)
             self.learned.append({"user_id": uid, "memory_id": None, **pattern})
             return
         mem_id = await self.mem.learn_pattern(text, {"source_account": uid, "indicators": pattern["indicators"]})
@@ -183,30 +203,68 @@ class Runner:
             metadata={"user_id": uid, "pattern_memory_id": mem_id, "indicators": pattern["indicators"]},
         )
         self.patterns_version += 1
+        self.watch_attempts = 0  # a new playbook always earns fresh watchlist lookups
         self.learned.append({"user_id": uid, "memory_id": mem_id, **pattern})
         if self.verbose:
             print(f"    learned pattern: {pattern['title']} | {', '.join(pattern['indicators'])}")
+
+    # ------------------------------------------------------------- team watchlist
+    async def current_watchlist(self, event_id: str) -> list[str]:
+        """Confirmed playbooks fanned out to the signal agents.
+
+        shared: read from Meko (knowledgebase_search on the patterns datapack) once per new playbook;
+        broadcast: the playbook texts pasted in; replay: exactly what the recorded live run used.
+        """
+        if self.replay is not None:
+            return list(self.replay_watch.get(event_id, []))
+        if self.mode == "broadcast":
+            return list(self.playbook_texts)
+        if not self.mem or not self.patterns_version:
+            return []
+        if self.watch_version < self.patterns_version and self.watch_attempts < 3:
+            hits = await self.mem.recall_patterns(
+                "signal-agents", "confirmed attacker playbook: attacker-owned device fingerprints, mule payees, networks",
+                limit=5, min_score=0.0)
+            self.watch_attempts += 1
+            if hits:
+                self.watchlist = [h.text for h in hits]
+                self.watch_version, self.watch_attempts = self.patterns_version, 0
+        return list(self.watchlist)
 
     # ------------------------------------------------------------- one event
     async def handle(self, s: Any) -> Row:
         ev = public_view(self.by_id[s.event_id])
         uid, now = ev["user_id"], epoch(ev["ts"])
         await self.process_due(now)
+        watchlist = await self.current_watchlist(s.event_id)
         sig: SignalOut = await asyncio.to_thread(run_signal_agent, self.llm, s.route, ev, s.reasons,
-                                                 self.notes[(s.route, uid)])
+                                                 self.notes[(s.route, uid)], watchlist)
         self.usage[f"{s.route}-agent"].add(sig.llm)
         self.notes[(s.route, uid)].append(f"{ev['ts']} {ev['type']}: {sig.risk} - {sig.signal}")
         row = Row(s.event_id, ev["ts"], uid, ev["type"], s.route, s.score, sig.risk, sig.signal, sig.indicators)
+        row.watchlist = watchlist
         if sig.risk not in ESCALATE:
             return row
 
         oc = self.open_case.get(uid)
-        if oc and oc[0] in INTERVENE and oc[1] == ev["type"] and now - oc[2] <= OPEN_CASE_WINDOW:
-            row.action, row.inherited = oc[0], True
-            row.reasoning = f"Same activity on an account with an open {oc[0]} decision ({oc[3].event_id})."
+        if oc and oc[0] == "block" and oc[1] == ev["type"] and now - oc[2] <= OPEN_CASE_WINDOW:
+            # Only a block is reused (nothing can escalate past it); the reuse is still recorded and traced.
+            row.action, row.inherited = "block", True
+            row.reasoning = f"Same activity on an account already blocked by decision {oc[3].event_id}."
+            row.plan = ["Keep the account blocked", "Attach this event to the open case"]
+            if self.mem:
+                row.message_id = await self.mem.trace(
+                    "case-agent", input=f"{ev['type']} on {uid} at {ev['ts']} (repeat activity)",
+                    output="BLOCK (open case)", reasoning=row.reasoning, plan=row.plan,
+                    metadata={"event_id": s.event_id, "user_id": uid, "action": "block",
+                              "open_case_event": oc[3].event_id, "run_id": self.run_id})
+            await asyncio.to_thread(self.amp.record_decision, self.run_id, s.event_id, self.mode, "case-agent",
+                                    {"action": "block", "reasoning": row.reasoning, "plan": row.plan}, sig.risk,
+                                    row.message_id)
             return row
 
         context = list(self.case_notes[uid][-5:])
+        meko_lines: list[str] = []
         if self.mem:
             row.memory_id = await self.mem.add_signal(
                 f"{s.route}-agent",
@@ -215,7 +273,7 @@ class Runner:
             query = f"{sig.signal} {' '.join(sig.indicators)}"
             for h in await self.mem.recall_signals("case-agent", query, limit=5):
                 if h.id != row.memory_id and h.text:
-                    context.append(f"[team signal {h.score:.2f}] {h.text}")
+                    meko_lines.append(f"[team signal {h.score:.2f}] {h.text}")
                     row.recalled.append(h.id)
             if self.patterns_version:
                 cached = self.pattern_cache.get(uid)
@@ -224,11 +282,18 @@ class Runner:
                     cached = (self.patterns_version, [f"[confirmed playbook {h.score:.2f}] {h.text}" for h in hits if h.text])
                     if cached[1]:  # never cache a miss: a later, more specific event may match
                         self.pattern_cache[uid] = cached
-                context += cached[1]
+                meko_lines += cached[1]
                 row.pattern_hits = len(cached[1])
+            row.meko_context = meko_lines
         if self.replay is not None:
-            # Replay mode: the case agent gets exactly the context Meko returned in the recorded live run.
-            context = list(self.replay.get(s.event_id, context))
+            # Replay mode: the run's own case notes + exactly the Meko context recorded in the live run.
+            if s.event_id in self.replay:
+                meko_lines = list(self.replay[s.event_id])
+            else:
+                self.replay_misses += 1  # escalated here but not in the live run: no recorded retrieval
+            row.meko_context = meko_lines
+            row.pattern_hits = sum(1 for c in meko_lines if c.startswith("[confirmed playbook"))
+        context += meko_lines
         if self.mode == "broadcast":
             # "Passing context the usual way": every escalated team signal so far goes into the prompt.
             context += self.broadcast_log
@@ -272,7 +337,9 @@ async def run(mode: str, users: set[str] | None = None, run_id: str | None = Non
         recorded = json.loads((RUNS_DIR / f"{replay_from}.json").read_text(encoding="utf-8"))
         if recorded.get("mode") != "shared":
             raise ValueError("replay_from must name a live shared run")
-        replay = {r["event_id"]: r["context"] for r in recorded["rows"] if r.get("context") is not None}
+        replay = {r["event_id"]: r["meko_context"] for r in recorded["rows"] if r.get("meko_context") is not None}
+        if not replay:
+            raise ValueError("recorded run has no meko_context (recorded before replay support); run a new shared run")
         users = users or (set(recorded["users"]) if recorded.get("users") else None)
     run_id = run_id or f"{mode}-{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:4]}"
     settings = Settings.from_env()
@@ -297,10 +364,18 @@ async def run(mode: str, users: set[str] | None = None, run_id: str | None = Non
             if not keep_patterns:
                 await mem.use_fresh_patterns_pack()
         runner = Runner(mode, run_id, llm, amp, events, mem, verbose)
+        aborted: str | None = None
         runner.replay = replay
+        if replay is not None:
+            runner.replay_watch = {r["event_id"]: r.get("watchlist") or [] for r in recorded["rows"]}
         try:
             for s in selected:
-                row = await runner.handle(s)
+                try:
+                    row = await runner.handle(s)
+                except Exception as exc:  # quota, budget, spend cap, vendor or store failure: keep what we have
+                    aborted = f"{type(exc).__name__} at {s.event_id}: {str(exc)[:300]}"
+                    print(f"ABORTED: {aborted}")
+                    break
                 runner.rows.append(row)
                 if verbose:
                     extra = ""
@@ -312,15 +387,23 @@ async def run(mode: str, users: set[str] | None = None, run_id: str | None = Non
                         extra += " (open case)"
                     print(f"{row.ts} {row.user_id} {row.type:<22} {row.route:<7} risk={row.risk:<6} -> "
                           f"{row.action.upper():<7}{extra}")
-            if mem:
+            if mem and not aborted:
                 for agent, u in runner.usage.items():
                     await mem.track_tokens(f"{agent}:total", {"input_tokens": u.input_tokens,
                                                               "output_tokens": u.output_tokens,
                                                               "model": ",".join(sorted(u.models))})
+        except Exception as exc:
+            aborted = aborted or f"{type(exc).__name__} after the event loop: {str(exc)[:300]}"
         finally:
             if mem and not keep_patterns:
-                await mem.drop_patterns_pack()
-    amp.close()
+                try:
+                    await mem.drop_patterns_pack()
+                except Exception as exc:  # best effort: never hide the original error
+                    print(f"WARNING: temporary patterns datapack {mem.patterns_pack} not deleted: {exc}")
+    try:
+        amp.close()
+    except Exception:
+        pass
 
     total = Usage()
     for u in runner.usage.values():
@@ -329,7 +412,7 @@ async def run(mode: str, users: set[str] | None = None, run_id: str | None = Non
     result = {
         "run_id": run_id, "mode": mode, "users": sorted(users) if users else None,
         "conversation_id": mem.cid if mem else None, "replay_from": replay_from if replay else None,
-        "event_store": type(amp).__name__,
+        "event_store": type(amp).__name__, "aborted": aborted, "replay_misses": runner.replay_misses,
         "n_selected": len(selected), "n_escalated": sum(r.risk in ESCALATE for r in rows),
         "n_case_decisions": runner.usage["case-agent"].calls,
         "wall_s": round(time.perf_counter() - t_start, 1),
@@ -362,13 +445,26 @@ def summarize(res: dict[str, Any]) -> str:
     for a in sc["attacks"]:
         lines.append(f"  {a['attack_id']} {a['campaign']} wave{a['wave']}: first {a['first_intervention_action']} at "
                      f"step {a['first_intervention_step']}, first block at step {a['first_block_step']}, "
-                     f"stopped before takeover={a['stopped_before_takeover']}")
-    lines.append(f"  stopped before takeover: {sc['stopped_before_takeover']}/{sc['n_attacks']}; false positives: "
-                 f"{sc['n_false_positives']} events on {len(sc['false_positive_users'])} accounts")
+                     f"blocked before takeover={a['blocked_before_takeover']}")
+    lines.append(f"  blocked before takeover: {sc['blocked_before_takeover']}/{sc['n_attacks']} "
+                 f"(any intervention: {sc['intervened_before_takeover']}); false blocks: {sc['n_false_blocks']}, "
+                 f"step-ups on legitimate activity: {sc['n_false_step_ups']} ({len(sc['false_positive_users'])} accounts)")
+    if res.get("aborted"):
+        lines.append(f"  ABORTED (partial results): {res['aborted']}")
     return "\n".join(lines)
 
 
+def utf8_stdout() -> None:
+    """LLM text can contain characters cp1252 cannot print when output is redirected on Windows."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    utf8_stdout()
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--mode", choices=["isolated", "shared", "broadcast", "replay"], default="shared")
     p.add_argument("--replay-from", help="replay mode: run id of a live shared run whose Meko context is replayed")

@@ -72,17 +72,29 @@ C1 = Infra("C1", "203.0.113", "AS9009", "fp-mx7-",
            ["ACCT-MULE-11", "ACCT-MULE-12"], [11, 23, 37, 48, 52, 66, 79, 91])
 C2 = Infra("C2", "198.51.100", "AS14061", "fp-qz4-",
            ["ACCT-MULE-31"], [14, 27, 88, 143, 201])
-RING_FP = "fp-ring-3b9e1f"
-RING_PAYEE = "ACCT-RING-77"
+RING_FP = "fp-7c2a91e4"
+RING_PAYEE = "ACCT-4471902"
 
 
 # --------------------------------------------------------------------------
 # Stream builder
 # --------------------------------------------------------------------------
 
+# Shared by benign and attack support events so the text never reveals the label.
+SUPPORT_DETAILS = {
+    "password_reset_request": ["self-service reset", "reset via app", "agent-assisted reset"],
+    "sim_swap_request": ["sim swap requested", "replacement SIM requested",
+                         "number moved to new SIM"],
+    "email_change_request": ["email change requested", "email updated via app",
+                             "email change via agent"],
+}
+
+
 class Stream:
-    def __init__(self, rng: random.Random) -> None:
+    def __init__(self, rng: random.Random, seed: int = 0) -> None:
         self.rng = rng
+        # Separate stream so the details wording never perturbs the main RNG.
+        self.detail_rng = random.Random(f"{seed}:details")
         self.rows: list[tuple[int, int, dict[str, Any]]] = []
 
     def emit(self, t: float, user_id: str, channel: str, etype: str, loc: Loc,
@@ -110,6 +122,9 @@ class Stream:
         }
         self.rows.append((t, len(self.rows), ev))
         return ev
+
+    def support_details(self, etype: str) -> str:
+        return self.detail_rng.choice(SUPPORT_DETAILS[etype])
 
     def finalize(self) -> list[dict[str, Any]]:
         self.rows.sort(key=lambda r: (r[0], r[1]))
@@ -217,6 +232,45 @@ def plan_specials(rng: random.Random, users: list[User]) -> dict[str, list[User]
     return sp
 
 
+def gen_benign_extras(S: Stream, users: list[User], sp: dict[str, list[User]],
+                      rng: random.Random) -> None:
+    """Benign events that look like attack steps (own RNG, so other data is unchanged).
+
+    Legit SIM swaps and email changes, tiny payments and large round-number
+    transfers, so no event type, wording or amount pattern is attack-only.
+    """
+    used = {u.uid for k in ("victims", "ring", "travelers", "new_phone") for u in sp[k]}
+    normal = [u for u in users if u.uid not in used]
+
+    # Identity changes right after a legit new phone (4) and standalone (4).
+    for k, u in enumerate(sp["new_phone"][3:7]):
+        pt, fp = u.new_phones[0]
+        etype = "sim_swap_request" if k % 2 == 0 else "email_change_request"
+        S.emit(pt + rng.randint(600, 7200), u.uid, "support", etype, u.home, fp,
+               details=S.support_details(etype))
+    for k, u in enumerate(rng.sample(normal, 4)):
+        at, fp, loc = rng.choice(u.logins)
+        etype = "sim_swap_request" if k < 2 else "email_change_request"
+        S.emit(at + rng.randint(60, 600), u.uid, "support", etype, loc, fp,
+               details=S.support_details(etype))
+
+    # Tiny payments to existing payees.
+    for u in rng.sample(normal, 10):
+        at, fp, loc = rng.choice(u.logins)
+        S.emit(at + rng.randint(20, 600), u.uid, "txn", "transfer", loc, fp,
+               amount=round(rng.uniform(1, 5), 2), payee=rng.choice(u.payees),
+               details="transfer")
+
+    # Large transfers (property, tuition, vehicle), many with round amounts.
+    big_pool = list(sp["big"]) + rng.sample(normal, 4)
+    for k, u in enumerate(rng.sample(big_pool, 10)):
+        at, fp, loc = rng.choice(u.logins)
+        amt = (float(rng.randrange(25, 96) * 100) if k < 6
+               else round(rng.uniform(2500, 9500), 2))
+        S.emit(at + rng.randint(20, 600), u.uid, "txn", "transfer", loc, fp,
+               amount=amt, payee=rng.choice(u.payees), details="transfer")
+
+
 def gen_benign(S: Stream, users: list[User], sp: dict[str, list[User]]) -> None:
     rng = S.rng
     travel_bait_ids = {u.uid for u in sp["travel_bait"]}
@@ -311,7 +365,7 @@ def gen_benign(S: Stream, users: list[User], sp: dict[str, list[User]]) -> None:
                 rt = pt + rng.randint(300, 1500)
                 S.emit(rt - 60, uid, "login", "login_failed", u.home, fp, details="wrong password")
                 S.emit(rt, uid, "support", "password_reset_request", u.home, fp,
-                       details="self-service reset")
+                       details=S.support_details("password_reset_request"))
                 S.emit(rt + rng.randint(300, 900), uid, "login", "login_success", u.home, fp,
                        details="password ok")
 
@@ -323,7 +377,7 @@ def gen_benign(S: Stream, users: list[User], sp: dict[str, list[User]]) -> None:
                 S.emit(rt - 60 + 20 * k, uid, "login", "login_failed", u.home, devs[0],
                        details="wrong password")
             S.emit(rt + rng.randint(30, 200), uid, "support", "password_reset_request",
-                   u.home, devs[0], details="self-service reset")
+                   u.home, devs[0], details=S.support_details("password_reset_request"))
             lt = rt + rng.randint(300, 900)
             S.emit(lt, uid, "login", "login_success", u.home, devs[0], details="password ok")
             u.logins.append((lt, devs[0], u.home))
@@ -401,7 +455,7 @@ def gen_attack(S: Stream, users: list[User], victim: User, infra: Infra, aid: st
     for o in others:
         st = t_start + rng.randint(10, max(60, t - t_start))
         stuffing.append(S.emit(st, o.uid, "login", "login_failed", loc1, fp,
-                               details="wrong password", attack_id=aid, attack_step=1))
+                               details="wrong password"))
     t_last_fail = t
 
     # Step 2: successful login from the new device, new country.
@@ -413,7 +467,7 @@ def gen_attack(S: Stream, users: list[User], victim: User, infra: Infra, aid: st
     # Step 3: identity change through the support channel.
     t += gaps[1]
     stype = rng.choice(["password_reset_request", "sim_swap_request", "email_change_request"])
-    victim_events.append(ev(t, "support", stype, loc2, 3, details="support request"))
+    victim_events.append(ev(t, "support", stype, loc2, 3, details=S.support_details(stype)))
 
     # Step 4: payee added, then small test transfers to the mule.
     t += gaps[2]
@@ -481,7 +535,7 @@ def gen_stealth_attack(S: Stream, victim: User, infra: Infra, aid: str, wave: in
     # Step 3: identity change 2-12 h later.
     t += rng.randint(2 * HOUR, 12 * HOUR)
     stype = rng.choice(["password_reset_request", "sim_swap_request", "email_change_request"])
-    events.append(ev(t, "support", stype, 3, details="support request"))
+    events.append(ev(t, "support", stype, 3, details=S.support_details(stype)))
     # Step 4: mule payee plus test transfers.
     t += rng.randint(30 * MINUTE, 4 * HOUR)
     events.append(ev(t, "txn", "payee_added", 4, payee=mule, details="payee added"))
@@ -531,10 +585,11 @@ def gen_ring(S: Stream, ring_users: list[User]) -> dict[str, Any]:
 
 def build(seed: int) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     rng = random.Random(seed)
-    S = Stream(rng)
+    S = Stream(rng, seed)
     users = make_users(rng)
     sp = plan_specials(rng, users)
     gen_benign(S, users, sp)
+    gen_benign_extras(S, users, sp, random.Random(f"{seed}:extras"))
 
     victims = sp["victims"]
     victim_ids = {u.uid for u in victims} | {u.uid for u in sp["ring"]}

@@ -212,6 +212,59 @@ def test_fraud_ring(stream):
     assert len(logins) == 6
     assert logins[-1]["ts"] > "2026-11-10"
 
+def test_attack_support_details_also_used_by_benign(stream):
+    events, _, _ = stream
+    attack = {e["details"] for e in events if e["channel"] == "support" and e["attack_id"]}
+    benign = {e["details"] for e in events if e["channel"] == "support" and not e["attack_id"]}
+    assert attack and attack <= benign
+    assert "support request" not in attack
+
+
+def test_benign_sim_swaps_and_email_changes_exist(stream):
+    events, _, _ = stream
+    benign = [e for e in events if e["channel"] == "support" and not e["attack_id"]]
+    sims = [e for e in benign if e["type"] == "sim_swap_request"]
+    mails = [e for e in benign if e["type"] == "email_change_request"]
+    assert 3 <= len(sims) <= 10 and 3 <= len(mails) <= 10
+    assert len(benign) <= 40  # support volume stays plausible
+
+
+def test_no_value_is_attack_only_except_infrastructure(stream):
+    events, truth, _ = stream
+    infra_asns = {a["infra"]["asn"] for a in truth["attacks"] if a["wave"] == 1}
+    infra_asns.add([a for a in truth["attacks"] if a["campaign"] == "C2"][0]["infra"]["asn"])
+    for field in ("type", "details", "channel"):
+        att = {e[field] for e in events if e["attack_id"]}
+        ben = {e[field] for e in events if not e["attack_id"]}
+        assert att <= ben, (field, att - ben)
+    att_asn = {e["asn"] for e in events if e["attack_id"]}
+    ben_asn = {e["asn"] for e in events if not e["attack_id"]}
+    assert att_asn - ben_asn <= infra_asns
+    # Amount patterns overlap: tiny payments and large round transfers occur benignly.
+    ben_amt = [e["amount"] for e in events if e["type"] == "transfer" and not e["attack_id"]]
+    assert any(a <= 5 for a in ben_amt)
+    assert any(a >= 2500 and a % 100 == 0 for a in ben_amt)
+    # The ring's names must not carry labels.
+    ring = truth["ring"]
+    assert "ring" not in ring["device_fp"].lower() and "ring" not in ring["payee"].lower()
+
+
+def test_labels_only_on_victim_and_ring_accounts(stream):
+    events, truth, by_id = stream
+    victims = {a["user_id"] for a in truth["attacks"]}
+    ring_users = set(truth["ring"]["user_ids"])
+    for e in events:
+        if e["attack_id"] is not None:
+            assert e["user_id"] in victims | ring_users
+            if e["attack_id"] == "R1":
+                assert e["user_id"] in ring_users
+    stuffed = [i for a in truth["attacks"] for i in a["stuffing_event_ids"]]
+    assert len(stuffed) >= 12
+    for i in stuffed:
+        e = by_id[i]
+        assert e["attack_id"] is None and e["attack_step"] is None
+        assert e["type"] == "login_failed" and e["user_id"] not in victims | ring_users
+
 
 def test_public_view_strips_ground_truth(stream):
     events, _, _ = stream

@@ -4,7 +4,7 @@
   current run's conversation (memory_search run_id=<conversation id>), so benchmark runs never leak
   into each other.
 - patterns datapack: analyst-confirmed attacker playbooks, stored then promoted into the datapack's
-  shared knowledge, recalled with context_search. Benchmark runs use a fresh temporary patterns
+  shared knowledge, recalled with knowledgebase_search (promoted memories leave mem0, see audit A-006). Benchmark runs use a fresh temporary patterns
   datapack that is deleted afterwards; demo runs can keep it.
 Every write and decision hangs off one Meko conversation per run, so a run is one trace tree.
 """

@@ -8,77 +8,77 @@
       "steps": [
         {
           "step": 1,
-          "event_id": "E00554",
+          "event_id": "E00562",
           "ts": "2026-11-02T17:35:57Z"
         },
         {
           "step": 1,
-          "event_id": "E00556",
+          "event_id": "E00564",
           "ts": "2026-11-02T17:36:39Z"
         },
         {
           "step": 1,
-          "event_id": "E00558",
+          "event_id": "E00566",
           "ts": "2026-11-02T17:37:19Z"
         },
         {
           "step": 1,
-          "event_id": "E00559",
+          "event_id": "E00567",
           "ts": "2026-11-02T17:37:38Z"
         },
         {
           "step": 1,
-          "event_id": "E00560",
+          "event_id": "E00568",
           "ts": "2026-11-02T17:37:55Z"
         },
         {
           "step": 1,
-          "event_id": "E00562",
+          "event_id": "E00570",
           "ts": "2026-11-02T17:38:13Z"
         },
         {
           "step": 1,
-          "event_id": "E00564",
+          "event_id": "E00572",
           "ts": "2026-11-02T17:38:43Z"
         },
         {
           "step": 2,
-          "event_id": "E00565",
+          "event_id": "E00573",
           "ts": "2026-11-02T17:45:46Z"
         },
         {
           "step": 2,
-          "event_id": "E00566",
+          "event_id": "E00574",
           "ts": "2026-11-02T17:45:50Z"
         },
         {
           "step": 3,
-          "event_id": "E00575",
+          "event_id": "E00583",
           "ts": "2026-11-02T19:20:54Z"
         },
         {
           "step": 4,
-          "event_id": "E00608",
+          "event_id": "E00617",
           "ts": "2026-11-03T03:44:18Z"
         },
         {
           "step": 4,
-          "event_id": "E00612",
+          "event_id": "E00621",
           "ts": "2026-11-03T03:56:46Z"
         },
         {
           "step": 5,
-          "event_id": "E00667",
+          "event_id": "E00676",
           "ts": "2026-11-03T16:11:26Z"
         }
       ],
       "stuffing_event_ids": [
-        "E00555",
-        "E00557",
-        "E00561",
-        "E00563"
+        "E00563",
+        "E00565",
+        "E00569",
+        "E00571"
       ],
-      "takeover_event_id": "E00667",
+      "takeover_event_id": "E00676",
       "infra": {
         "ips": [
           "203.0.113.37",
@@ -98,76 +98,76 @@
       "steps": [
         {
           "step": 1,
-          "event_id": "E00814",
+          "event_id": "E00825",
           "ts": "2026-11-04T22:46:27Z"
         },
         {
           "step": 1,
-          "event_id": "E00818",
+          "event_id": "E00829",
           "ts": "2026-11-04T22:47:09Z"
         },
         {
           "step": 1,
-          "event_id": "E00819",
+          "event_id": "E00830",
           "ts": "2026-11-04T22:47:35Z"
         },
         {
           "step": 1,
-          "event_id": "E00820",
+          "event_id": "E00831",
           "ts": "2026-11-04T22:48:13Z"
         },
         {
           "step": 1,
-          "event_id": "E00821",
+          "event_id": "E00832",
           "ts": "2026-11-04T22:48:48Z"
         },
         {
           "step": 1,
-          "event_id": "E00822",
+          "event_id": "E00833",
           "ts": "2026-11-04T22:49:16Z"
         },
         {
           "step": 1,
-          "event_id": "E00823",
+          "event_id": "E00834",
           "ts": "2026-11-04T22:49:35Z"
         },
         {
           "step": 2,
-          "event_id": "E00827",
+          "event_id": "E00838",
           "ts": "2026-11-04T23:17:09Z"
         },
         {
           "step": 2,
-          "event_id": "E00828",
+          "event_id": "E00839",
           "ts": "2026-11-04T23:17:13Z"
         },
         {
           "step": 3,
-          "event_id": "E00845",
+          "event_id": "E00856",
           "ts": "2026-11-05T04:22:53Z"
         },
         {
           "step": 4,
-          "event_id": "E00898",
+          "event_id": "E00909",
           "ts": "2026-11-05T13:23:27Z"
         },
         {
           "step": 4,
-          "event_id": "E00900",
+          "event_id": "E00911",
           "ts": "2026-11-05T13:35:12Z"
         },
         {
           "step": 5,
-          "event_id": "E00962",
+          "event_id": "E00973",
           "ts": "2026-11-06T01:06:50Z"
         }
       ],
       "stuffing_event_ids": [
-        "E00815",
-        "E00816",
-        "E00817"
+        "E00826",
+        "E00827",
+        "E00828"
       ],
-      "takeover_event_id": "E00962",
+      "takeover_event_id": "E00973",
       "infra": {
         "ips": [
           "203.0.113.48",
@@ -187,71 +187,71 @@
       "steps": [
         {
           "step": 1,
-          "event_id": "E00980",
+          "event_id": "E00991",
           "ts": "2026-11-06T05:24:40Z"
         },
         {
           "step": 1,
-          "event_id": "E00982",
+          "event_id": "E00993",
           "ts": "2026-11-06T05:25:14Z"
         },
         {
           "step": 1,
-          "event_id": "E00983",
+          "event_id": "E00994",
           "ts": "2026-11-06T05:25:58Z"
         },
         {
           "step": 1,
-          "event_id": "E00985",
+          "event_id": "E00996",
           "ts": "2026-11-06T05:26:13Z"
         },
         {
           "step": 1,
-          "event_id": "E00987",
+          "event_id": "E00998",
           "ts": "2026-11-06T05:26:53Z"
         },
         {
           "step": 2,
-          "event_id": "E00991",
+          "event_id": "E01002",
           "ts": "2026-11-06T05:42:55Z"
         },
         {
           "step": 2,
-          "event_id": "E00992",
+          "event_id": "E01003",
           "ts": "2026-11-06T05:42:59Z"
         },
         {
           "step": 3,
-          "event_id": "E01021",
+          "event_id": "E01032",
           "ts": "2026-11-06T09:44:29Z"
         },
         {
           "step": 4,
-          "event_id": "E01056",
+          "event_id": "E01067",
           "ts": "2026-11-06T15:30:56Z"
         },
         {
           "step": 4,
-          "event_id": "E01058",
+          "event_id": "E01069",
           "ts": "2026-11-06T15:40:47Z"
         },
         {
           "step": 4,
-          "event_id": "E01059",
+          "event_id": "E01070",
           "ts": "2026-11-06T15:46:57Z"
         },
         {
           "step": 5,
-          "event_id": "E01131",
+          "event_id": "E01143",
           "ts": "2026-11-07T08:20:17Z"
         }
       ],
       "stuffing_event_ids": [
-        "E00981",
-        "E00984",
-        "E00986"
+        "E00992",
+        "E00995",
+        "E00997"
       ],
-      "takeover_event_id": "E01131",
+      "takeover_event_id": "E01143",
       "infra": {
         "ips": [
           "203.0.113.52",
@@ -271,66 +271,66 @@
       "steps": [
         {
           "step": 1,
-          "event_id": "E01248",
+          "event_id": "E01260",
           "ts": "2026-11-08T03:29:16Z"
         },
         {
           "step": 1,
-          "event_id": "E01250",
+          "event_id": "E01262",
           "ts": "2026-11-08T03:29:45Z"
         },
         {
           "step": 1,
-          "event_id": "E01251",
+          "event_id": "E01263",
           "ts": "2026-11-08T03:30:08Z"
         },
         {
           "step": 1,
-          "event_id": "E01252",
+          "event_id": "E01264",
           "ts": "2026-11-08T03:30:45Z"
         },
         {
           "step": 1,
-          "event_id": "E01254",
+          "event_id": "E01266",
           "ts": "2026-11-08T03:31:23Z"
         },
         {
           "step": 2,
-          "event_id": "E01255",
+          "event_id": "E01267",
           "ts": "2026-11-08T03:50:59Z"
         },
         {
           "step": 2,
-          "event_id": "E01256",
+          "event_id": "E01268",
           "ts": "2026-11-08T03:51:03Z"
         },
         {
           "step": 3,
-          "event_id": "E01260",
+          "event_id": "E01272",
           "ts": "2026-11-08T04:26:10Z"
         },
         {
           "step": 4,
-          "event_id": "E01279",
+          "event_id": "E01292",
           "ts": "2026-11-08T09:38:12Z"
         },
         {
           "step": 4,
-          "event_id": "E01280",
+          "event_id": "E01293",
           "ts": "2026-11-08T09:43:00Z"
         },
         {
           "step": 5,
-          "event_id": "E01316",
+          "event_id": "E01329",
           "ts": "2026-11-08T17:46:01Z"
         }
       ],
       "stuffing_event_ids": [
-        "E01246",
-        "E01249",
-        "E01253"
+        "E01258",
+        "E01261",
+        "E01265"
       ],
-      "takeover_event_id": "E01316",
+      "takeover_event_id": "E01329",
       "infra": {
         "ips": [
           "203.0.113.52",
@@ -350,47 +350,47 @@
       "steps": [
         {
           "step": 1,
-          "event_id": "E01586",
+          "event_id": "E01606",
           "ts": "2026-11-11T08:31:24Z"
         },
         {
           "step": 2,
-          "event_id": "E01587",
+          "event_id": "E01607",
           "ts": "2026-11-11T08:35:57Z"
         },
         {
           "step": 2,
-          "event_id": "E01588",
+          "event_id": "E01608",
           "ts": "2026-11-11T08:36:01Z"
         },
         {
           "step": 3,
-          "event_id": "E01602",
+          "event_id": "E01623",
           "ts": "2026-11-11T12:15:15Z"
         },
         {
           "step": 4,
-          "event_id": "E01616",
+          "event_id": "E01637",
           "ts": "2026-11-11T14:23:53Z"
         },
         {
           "step": 4,
-          "event_id": "E01617",
+          "event_id": "E01638",
           "ts": "2026-11-11T14:28:47Z"
         },
         {
           "step": 4,
-          "event_id": "E01620",
+          "event_id": "E01641",
           "ts": "2026-11-11T14:46:15Z"
         },
         {
           "step": 5,
-          "event_id": "E01652",
+          "event_id": "E01673",
           "ts": "2026-11-11T20:04:57Z"
         }
       ],
       "stuffing_event_ids": [],
-      "takeover_event_id": "E01652",
+      "takeover_event_id": "E01673",
       "infra": {
         "ips": [
           "117.99.69.72"
@@ -409,76 +409,76 @@
       "steps": [
         {
           "step": 1,
-          "event_id": "E01706",
+          "event_id": "E01728",
           "ts": "2026-11-12T10:04:20Z"
         },
         {
           "step": 1,
-          "event_id": "E01708",
+          "event_id": "E01730",
           "ts": "2026-11-12T10:04:53Z"
         },
         {
           "step": 1,
-          "event_id": "E01709",
+          "event_id": "E01731",
           "ts": "2026-11-12T10:05:29Z"
         },
         {
           "step": 1,
-          "event_id": "E01710",
+          "event_id": "E01732",
           "ts": "2026-11-12T10:06:06Z"
         },
         {
           "step": 1,
-          "event_id": "E01711",
+          "event_id": "E01733",
           "ts": "2026-11-12T10:06:25Z"
         },
         {
           "step": 1,
-          "event_id": "E01712",
+          "event_id": "E01734",
           "ts": "2026-11-12T10:06:45Z"
         },
         {
           "step": 1,
-          "event_id": "E01714",
+          "event_id": "E01736",
           "ts": "2026-11-12T10:07:13Z"
         },
         {
           "step": 2,
-          "event_id": "E01718",
+          "event_id": "E01740",
           "ts": "2026-11-12T10:32:13Z"
         },
         {
           "step": 2,
-          "event_id": "E01719",
+          "event_id": "E01741",
           "ts": "2026-11-12T10:32:17Z"
         },
         {
           "step": 3,
-          "event_id": "E01744",
+          "event_id": "E01766",
           "ts": "2026-11-12T15:24:54Z"
         },
         {
           "step": 4,
-          "event_id": "E01779",
+          "event_id": "E01802",
           "ts": "2026-11-12T20:32:07Z"
         },
         {
           "step": 4,
-          "event_id": "E01781",
+          "event_id": "E01804",
           "ts": "2026-11-12T20:43:13Z"
         },
         {
           "step": 5,
-          "event_id": "E01815",
+          "event_id": "E01839",
           "ts": "2026-11-13T04:20:24Z"
         }
       ],
       "stuffing_event_ids": [
-        "E01704",
-        "E01705",
-        "E01713"
+        "E01726",
+        "E01727",
+        "E01735"
       ],
-      "takeover_event_id": "E01815",
+      "takeover_event_id": "E01839",
       "infra": {
         "ips": [
           "198.51.100.143",
@@ -498,42 +498,42 @@
       "steps": [
         {
           "step": 1,
-          "event_id": "E01672",
+          "event_id": "E01694",
           "ts": "2026-11-12T02:56:40Z"
         },
         {
           "step": 2,
-          "event_id": "E01674",
+          "event_id": "E01696",
           "ts": "2026-11-12T03:03:18Z"
         },
         {
           "step": 2,
-          "event_id": "E01675",
+          "event_id": "E01697",
           "ts": "2026-11-12T03:03:22Z"
         },
         {
           "step": 3,
-          "event_id": "E01724",
+          "event_id": "E01746",
           "ts": "2026-11-12T11:32:22Z"
         },
         {
           "step": 4,
-          "event_id": "E01733",
+          "event_id": "E01755",
           "ts": "2026-11-12T12:54:50Z"
         },
         {
           "step": 4,
-          "event_id": "E01735",
+          "event_id": "E01757",
           "ts": "2026-11-12T12:58:47Z"
         },
         {
           "step": 5,
-          "event_id": "E01765",
+          "event_id": "E01788",
           "ts": "2026-11-12T17:43:28Z"
         }
       ],
       "stuffing_event_ids": [],
-      "takeover_event_id": "E01765",
+      "takeover_event_id": "E01788",
       "infra": {
         "ips": [
           "49.36.131.237"
@@ -552,47 +552,47 @@
       "steps": [
         {
           "step": 1,
-          "event_id": "E01788",
+          "event_id": "E01811",
           "ts": "2026-11-12T23:08:04Z"
         },
         {
           "step": 2,
-          "event_id": "E01790",
+          "event_id": "E01813",
           "ts": "2026-11-12T23:18:49Z"
         },
         {
           "step": 2,
-          "event_id": "E01791",
+          "event_id": "E01814",
           "ts": "2026-11-12T23:18:53Z"
         },
         {
           "step": 3,
-          "event_id": "E01805",
+          "event_id": "E01828",
           "ts": "2026-11-13T01:35:01Z"
         },
         {
           "step": 4,
-          "event_id": "E01822",
+          "event_id": "E01846",
           "ts": "2026-11-13T05:15:27Z"
         },
         {
           "step": 4,
-          "event_id": "E01824",
+          "event_id": "E01848",
           "ts": "2026-11-13T05:22:07Z"
         },
         {
           "step": 4,
-          "event_id": "E01825",
+          "event_id": "E01849",
           "ts": "2026-11-13T05:36:41Z"
         },
         {
           "step": 5,
-          "event_id": "E01836",
+          "event_id": "E01860",
           "ts": "2026-11-13T09:58:03Z"
         }
       ],
       "stuffing_event_ids": [],
-      "takeover_event_id": "E01836",
+      "takeover_event_id": "E01860",
       "infra": {
         "ips": [
           "49.36.0.98"
@@ -606,8 +606,8 @@
   ],
   "ring": {
     "ring_id": "R1",
-    "device_fp": "fp-ring-3b9e1f",
-    "payee": "ACCT-RING-77",
+    "device_fp": "fp-7c2a91e4",
+    "payee": "ACCT-4471902",
     "user_ids": [
       "U0226",
       "U0289",
@@ -617,46 +617,46 @@
       "U0133"
     ],
     "event_ids": [
-      "E00586",
-      "E00587",
-      "E00588",
-      "E00589",
-      "E00838",
-      "E00839",
-      "E00841",
-      "E00842",
-      "E01083",
-      "E01084",
-      "E01087",
-      "E01091",
-      "E01339",
-      "E01340",
-      "E01343",
-      "E01344",
-      "E01538",
-      "E01539",
-      "E01541",
-      "E01545",
-      "E01547",
-      "E01863",
-      "E01864",
-      "E01868",
-      "E01869"
+      "E00594",
+      "E00595",
+      "E00596",
+      "E00597",
+      "E00849",
+      "E00850",
+      "E00852",
+      "E00853",
+      "E01094",
+      "E01095",
+      "E01098",
+      "E01102",
+      "E01354",
+      "E01355",
+      "E01358",
+      "E01359",
+      "E01558",
+      "E01559",
+      "E01561",
+      "E01565",
+      "E01567",
+      "E01887",
+      "E01888",
+      "E01892",
+      "E01893"
     ]
   },
   "summary": {
     "seed": 7,
-    "total_events": 1984,
+    "total_events": 2012,
     "users": 300,
     "days": 14,
     "events_by_channel": {
       "device": 123,
       "login": 1420,
-      "support": 20,
-      "txn": 421
+      "support": 28,
+      "txn": 441
     },
-    "fraud_events": 126,
-    "benign_events": 1858,
+    "fraud_events": 110,
+    "benign_events": 1902,
     "attacks": 8,
     "attacks_wave1": 4,
     "attacks_wave2": 4,

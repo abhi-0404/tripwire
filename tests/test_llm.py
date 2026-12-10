@@ -15,6 +15,18 @@ def test_parse_json_rejects_non_object():
         _parse_json("not json")
 
 
+def test_validate_normalises_enums_and_rejects_bad_output():
+    from tripwire.agents import SIGNAL_SCHEMA
+    from tripwire.llm import validate
+
+    ok = validate({"risk": "High", "signal": "s", "indicators": "user:U1"}, SIGNAL_SCHEMA)
+    assert ok["risk"] == "high" and ok["indicators"] == ["user:U1"]
+    with pytest.raises(LLMError):
+        validate({"risk": "severe", "signal": "s", "indicators": []}, SIGNAL_SCHEMA)
+    with pytest.raises(LLMError):
+        validate({"signal": "s", "indicators": []}, SIGNAL_SCHEMA)
+
+
 def test_cost_uses_price_table():
     r = LLMResult({}, "claude-sonnet-5-5", "claude", 1_000_000, 100_000, 0.1)
     assert r.cost_usd == pytest.approx(2.0 + 1.0)

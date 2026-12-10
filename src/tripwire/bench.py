@@ -21,8 +21,7 @@ import statistics
 import time
 from typing import Any
 
-from .config import ROOT, RUNS_DIR
-from .llm import SpendCapReached
+from .config import ROOT, RUNS_DIR, write_json_atomic
 from .pipeline import run
 
 TAKEOVER_STEP = 5
@@ -47,11 +46,12 @@ def metrics(res: dict[str, Any]) -> dict[str, Any]:
         "latency_per_decision_s": case.get("latency_s", 0) / max(1, res["n_case_decisions"]),
         "wall_s": res["wall_s"],
         "cost_usd": t["cost_usd"],
-        "blocked_before_takeover": sum(s < TAKEOVER_STEP for s in steps),
+        "blocked_before_takeover": res["score"].get("blocked_before_takeover", sum(s < TAKEOVER_STEP for s in steps)),
         "n_attacks": len(attacks),
         "mean_first_block_step": sum(steps) / max(1, len(steps)),
         "wave2_mean_first_block_step": (sum(wave2) / len(wave2)) if wave2 else None,
         "false_positives": res["score"]["n_false_positives"],
+        "false_blocks": res["score"].get("n_false_blocks", 0),
     }
 
 
@@ -67,22 +67,36 @@ async def bench(replay_from: str, n: int, modes: list[str]) -> dict[str, Any]:
     users = set(recorded["users"]) if recorded.get("users") else None
     per_mode: dict[str, list[dict[str, Any]]] = {m: [] for m in modes}
     stopped = None
-    try:
-        for i in range(n):
-            for m in modes:
+    progress = RUNS_DIR / f"benchmark-progress-{replay_from}.json"
+    for i in range(n):
+        if stopped:
+            break
+        for m in modes:
+            try:
                 res = await run(m, users, replay_from=replay_from if m == "replay" else None, verbose=False,
                                 run_id=f"bench-{m}-{i:02d}-{time.strftime('%H%M%S')}")
-                per_mode[m].append(metrics(res))
-                print(f"run {i + 1}/{n} {m:<9} tokens={per_mode[m][-1]['total_tokens']:>7} "
-                      f"blocked={per_mode[m][-1]['blocked_before_takeover']}/{per_mode[m][-1]['n_attacks']} "
-                      f"first_block={per_mode[m][-1]['mean_first_block_step']:.2f} fp={per_mode[m][-1]['false_positives']} "
-                      f"${per_mode[m][-1]['cost_usd']:.3f}", flush=True)
-    except SpendCapReached as exc:
-        stopped = str(exc)
+            except Exception as exc:  # setup failure: record and move on
+                print(f"run {i + 1}/{n} {m}: FAILED {type(exc).__name__}: {exc}", flush=True)
+                continue
+            if res.get("aborted"):
+                # A partial run is not comparable: stop if it was the spend cap, otherwise skip it.
+                print(f"run {i + 1}/{n} {m}: aborted ({res['aborted']}), excluded", flush=True)
+                if "SpendCapReached" in res["aborted"]:
+                    stopped = res["aborted"]
+                    break
+                continue
+            per_mode[m].append(metrics(res))
+            r = per_mode[m][-1]
+            print(f"run {i + 1}/{n} {m:<9} tokens={r['total_tokens']:>7} "
+                  f"blocked={r['blocked_before_takeover']}/{r['n_attacks']} "
+                  f"first_block={r['mean_first_block_step']:.2f} fp={r['false_positives']} "
+                  f"${r['cost_usd']:.3f}", flush=True)
+            write_json_atomic(progress, {"per_run": per_mode, "stopped": stopped})
+    if stopped:
         print("STOPPED:", stopped)
     keys = ["total_tokens", "case_tokens", "tokens_per_decision", "context_tokens_mean", "context_tokens_max",
             "llm_latency_s", "latency_per_decision_s", "wall_s", "cost_usd", "blocked_before_takeover",
-            "mean_first_block_step", "wave2_mean_first_block_step", "false_positives", "case_decisions"]
+            "mean_first_block_step", "wave2_mean_first_block_step", "false_positives", "false_blocks", "case_decisions"]
     summary = {m: {k: agg([r[k] for r in rs]) for k in keys} | {"runs": len(rs)} for m, rs in per_mode.items()}
     live = {"run_id": replay_from, **metrics(recorded), "meko_calls": recorded.get("meko_calls")}
     return {"replay_from": replay_from, "users": sorted(users) if users else None, "runs_requested": n,
@@ -108,7 +122,8 @@ def markdown(b: dict[str, Any]) -> str:
             ("Attacks blocked before takeover", lambda m: fmt(s[m]["blocked_before_takeover"], 2)),
             ("Mean first-block step (lower is earlier)", lambda m: fmt(s[m]["mean_first_block_step"], 2)),
             ("Quiet wave-2 attacks: mean first-block step", lambda m: fmt(s[m]["wave2_mean_first_block_step"], 2)),
-            ("False positives", lambda m: fmt(s[m]["false_positives"], 2))]
+            ("Legitimate events blocked (false blocks)", lambda m: fmt(s[m]["false_blocks"], 2)),
+            ("Legitimate events challenged or blocked", lambda m: fmt(s[m]["false_positives"], 2))]
     out = [f"| Metric | {' | '.join(modes)} |", f"|---|{'---|' * len(modes)}"]
     out += [f"| {name} | {' | '.join(f(m) for m in modes)} |" for name, f in rows]
     red = ""
@@ -126,6 +141,9 @@ def markdown(b: dict[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from .pipeline import utf8_stdout
+
+    utf8_stdout()
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--replay-from", required=True)
     p.add_argument("--runs", type=int, default=10)
