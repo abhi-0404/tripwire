@@ -61,7 +61,7 @@ def test_prefilter_source_has_no_campaign_knowledge():
 
     src = (Path(__file__).resolve().parents[1] / "src/tripwire/prefilter.py").read_text(
         encoding="utf-8")
-    for needle in ("fp-mx7", "mx7", "MULE", "mule", "C1", "C2", "campaign"):
+    for needle in ("fp-a3f", "fp-7d2", "mx7", "MULE", "mule", "C1", "C2", "campaign"):
         assert needle not in src, needle
 
 def test_does_not_read_ground_truth_fields(stream):

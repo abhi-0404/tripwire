@@ -531,7 +531,8 @@ def gen_attack(S: Stream, users: list[User], victim: User, infra: Infra, aid: st
     loc2 = attacker_loc(rng, infra, city, octets[1])
     speed = rng.choice(sorted(SPEEDS))
     gaps = [rng.randint(a * MINUTE, b * MINUTE) for a, b in SPEEDS[speed]]
-    mule = rng.choice(infra.mules)
+    # Wave 1 alternates mules so both are in use before wave 2 reuses them.
+    mule = infra.mules[(int(aid[1:]) - 1) % len(infra.mules)]
 
     def ev(t, channel, etype, loc, step, **kw):
         return S.emit(t, uid, channel, etype, loc, fp, attack_id=aid,

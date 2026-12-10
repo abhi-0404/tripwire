@@ -104,7 +104,7 @@ def _infra(attack, by_id):
     return {
         "net24": login["ip"].rsplit(".", 1)[0],
         "asn": login["asn"],
-        "fp_prefix": login["device_fp"].rsplit("-", 1)[0],
+        "fp_prefix": login["device_fp"][:6],
         "payee": payee["payee"],
         "n_failed": sum(1 for e in evs if e["type"] == "login_failed"),
     }
@@ -143,14 +143,14 @@ def test_wave2_c1_shares_fp_family_and_mule_with_wave1(stream):
     _, truth, by_id = stream
     w1, w2 = _split(truth, by_id)
     for i in w2:
-        assert i["fp_prefix"] == w1[0]["fp_prefix"] == "fp-mx7"
+        assert i["fp_prefix"] == w1[0]["fp_prefix"] == "fp-a3f"
         assert i["payee"] in {x["payee"] for x in w1}
     fps = [by_id[s["event_id"]]["device_fp"] for a in truth["attacks"] for s in a["steps"]
            if s["step"] == 2 and a["campaign"] == "C1"
            and by_id[s["event_id"]]["type"] == "login_success"]
     assert len(set(fps)) == len(fps) == 7  # a fresh fingerprint per attack
     for a in truth["attacks"]:
-        assert a["infra"]["fp_family"] == ("fp-mx7-" if a["campaign"] == "C1" else "fp-qz4-")
+        assert a["infra"]["fp_family"] == ("fp-a3f" if a["campaign"] == "C1" else "fp-7d2")
 
 
 def test_c2_uses_fresh_infrastructure(stream):
@@ -264,6 +264,118 @@ def test_labels_only_on_victim_and_ring_accounts(stream):
         e = by_id[i]
         assert e["attack_id"] is None and e["attack_step"] is None
         assert e["type"] == "login_failed" and e["user_id"] not in victims | ring_users
+
+FAMILIES = ("fp-a3f", "fp-7d2")
+
+
+def _stuffed_ids(truth):
+    return {i for a in truth["attacks"] for i in a["stuffing_event_ids"]}
+
+
+def test_fingerprint_shape_is_identical_for_all_events(stream):
+    import re
+
+    events, truth, _ = stream
+    for e in events:
+        assert re.fullmatch(r"fp-[0-9a-f]{8}", e["device_fp"]), e["device_fp"]
+        assert len(e["device_fp"]) == 11
+    # A family match is attacker-only: no customer device is in a family.
+    stuffed = _stuffed_ids(truth)
+    for e in events:
+        if e["device_fp"].startswith(FAMILIES):
+            assert e["attack_id"] is not None or e["event_id"] in stuffed, e["event_id"]
+    assert {a["infra"]["fp_family"] for a in truth["attacks"]} == set(FAMILIES)
+
+
+def test_hosting_asn_is_not_attack_only(stream):
+    from tripwire.prefilter import HOSTING_ASNS
+
+    events, truth, _ = stream
+    stuffed = _stuffed_ids(truth)
+    benign = [e for e in events if e["attack_id"] is None and e["event_id"] not in stuffed]
+    on_hosting = [e for e in benign if e["asn"] in HOSTING_ASNS]
+    assert {"AS9009", "AS14061"} <= {e["asn"] for e in on_hosting}
+    users = {e["user_id"] for e in on_hosting}
+    assert 6 <= len(users) <= 10
+    assert users == set(truth["benign_cases"]["vpn_users"])
+    # Consistent: every successful login of a VPN user is on a hosting ASN.
+    for e in benign:
+        if e["user_id"] in users and e["type"] == "login_success":
+            assert e["asn"] in HOSTING_ASNS
+    # Their devices are stable (one or two fingerprints over the whole period).
+    for u in users:
+        fps = {e["device_fp"] for e in benign if e["user_id"] == u and e["channel"] == "login"}
+        assert 1 <= len(fps) <= 2
+    # No attacker network address is used by a customer.
+    attack_nets = {e["ip"].rsplit(".", 1)[0] for e in events if e["attack_id"]
+                   and e["asn"] in HOSTING_ASNS}
+    assert not attack_nets & {e["ip"].rsplit(".", 1)[0] for e in on_hosting}
+
+
+def test_exotic_countries_are_not_attack_only(stream):
+    events, truth, _ = stream
+    stuffed = _stuffed_ids(truth)
+    benign = [e for e in events if e["attack_id"] is None and e["event_id"] not in stuffed]
+    for cc in ("RU", "ID", "UA", "BR"):
+        here = [e for e in benign if e["country"] == cc]
+        assert any(e["type"] == "login_success" for e in here), cc
+        assert any(e["type"] == "transfer" and e["amount"] < 100 for e in here), cc
+    travellers = set(truth["benign_cases"]["exotic_travelers"])
+    assert len(travellers) >= 4
+    for e in benign:
+        if e["country"] in {"RU", "ID", "UA", "BR"}:
+            assert e["user_id"] in travellers
+
+
+def test_a_stealthy_attack_uses_common_foreign_proxy(stream):
+    events, truth, by_id = stream
+    found = False
+    for a in truth["attacks"]:
+        if not (a["wave"] == 2 and a["campaign"] == "C1"):
+            continue
+        login = next(by_id[s["event_id"]] for s in a["steps"]
+                     if s["step"] == 2 and by_id[s["event_id"]]["type"] == "login_success")
+        home = next(e for e in events if e["user_id"] == a["user_id"]
+                    and e["type"] == "login_success")
+        if login["country"] != home["country"] and login["country"] in {"GB", "SG", "US"}:
+            found = True
+    assert found
+
+
+def test_hard_negatives_present(stream):
+    events, truth, by_id = stream
+    hn = truth["benign_cases"]["hard_negatives"]
+    assert 2 <= len(hn) <= 3
+    victims = {a["user_id"] for a in truth["attacks"]}
+    for case in hn:
+        assert case["user_id"] not in victims
+        evs = [by_id[i] for i in case["event_ids"]]
+        assert all(e["attack_id"] is None and e["user_id"] == case["user_id"] for e in evs)
+        kinds = [e["type"] for e in evs]
+        assert kinds == ["login_success", "new_device", kinds[2], "payee_added", "transfer"]
+        assert kinds[2] in {"sim_swap_request", "email_change_request"}
+        login, newdev, ident, payee, xfer = evs
+        assert login["device_fp"] == ident["device_fp"] == xfer["device_fp"]
+        assert login["asn"] not in {"AS9009", "AS14061"}
+        from datetime import datetime
+
+        def ts(e):
+            return datetime.fromisoformat(e["ts"].replace("Z", "+00:00"))
+
+        assert (ts(ident) - ts(login)).total_seconds() <= 24 * 3600
+        assert (ts(xfer) - ts(login)).total_seconds() <= 48 * 3600 + 24 * 3600
+        assert xfer["payee"] == payee["payee"] and 100 <= xfer["amount"] <= 900
+        # Same country as the user's earliest event.
+        first = next(e for e in events if e["user_id"] == case["user_id"])
+        assert login["country"] == first["country"]
+
+
+def test_cashouts_about_half_non_round(stream):
+    events, truth, by_id = stream
+    amts = [by_id[a["takeover_event_id"]]["amount"] for a in truth["attacks"]]
+    non_round = [x for x in amts if x % 100 != 0]
+    assert 3 <= len(non_round) <= 5
+    assert all(x >= 2500 for x in amts)
 
 
 def test_public_view_strips_ground_truth(stream):
