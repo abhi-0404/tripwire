@@ -2,11 +2,11 @@
 
 ## TL;DR
 - **Tripwire works end to end:** synthetic bank stream, prefilter, signal agents (Gemini and Claude), case agent, Meko shared memory, decision traces, analyst confirmation, playbooks promoted to a shared datapack, an explainer, an audit artifact in Meko, a dashboard and a benchmark.
-- **Headline (live runs, same data and prompts):** with Meko shared memory, both quiet wave-2 attacks (A05, A07) are **blocked at step 2** (the attacker's first login). Without shared memory, A05 is **never blocked** (only stepped up) and A07 is blocked at step 4. Both modes have **0 false blocks**.
-- **Tests:** 61 passed (`uv run pytest tests/ -q`). Two independent Opus reviewer passes ran; every high finding is fixed (audit log A-012 to A-024).
+- **Headline (live runs, same data and prompts):** with Meko shared memory, both quiet wave-2 attacks (A05, A07) are **blocked at step 2** (the attacker's first login). Without shared memory, A05 is only challenged (step-up from step 3), **never blocked**, and A07 is blocked at step 4. Both modes challenged every attack before the takeover; the difference is a block at the first login versus later or never. Both modes have **0 false blocks**.
+- **Tests:** 67 passed (`uv run pytest tests/ -q`). Three independent Opus reviewer passes ran; every high finding is fixed (audit log A-012 to A-029).
 - **Budgets:**
-  - Meko: 765 of the 779-call cap used. Only 14 calls are left, so **no more live shared runs are possible without new credits**.
-  - LLM: $5.27 of the $25 code cap. The Claude key itself is blocked by its own console limit (see "Waiting for you").
+  - Meko: 766 of the 779-call cap used. Only 13 calls are left, so **no more live shared runs are possible without new credits**.
+  - LLM: $5.27 of the $25 code cap (a lower bound: until the latest fix, calls that returned unusable output were not charged to the ledger). The Claude key itself is blocked by its own console limit (see "Waiting for you").
 - **Nothing pushed.** All work is in local commits on `main`.
 
 ## What was built and verified
@@ -20,7 +20,7 @@
 | AMP Postgres system of record, SQLite fallback | `src/tripwire/amp.py` | test_store, live runs |
 | Modes: isolated, shared, broadcast, replay | `src/tripwire/pipeline.py` | test_pipeline, live runs |
 | Benchmark | `src/tripwire/bench.py` | see Benchmark below |
-| Dashboard | `src/web/` | test_web (12 tests). **Not yet looked at in a browser.** |
+| Dashboard | `src/web/` | test_web (13 tests). **Not yet looked at in a browser.** |
 | Budget guards (Meko call cap, LLM $ cap) | `meko_client.CallBudget`, `llm.SpendLedger` | ledgers in `runs/` |
 | Provider fallback (Claude and Gemini) | `src/tripwire/llm.py` | test_llm; 1 live fallback in the final run, which continued fine |
 
@@ -31,7 +31,7 @@ The final live shared run, `shared-20261211-053512-e250`, covers attacks A01, A0
 | | Isolated (`isolated-20261211-052540-4427`) | Shared with Meko (`shared-20261211-053512-e250`) |
 |---|---|---|
 | A01 (loud, wave 1) | first block step 3 | first block step 3 (it teaches the team) |
-| A05 (quiet, wave 2) | **never blocked** (step-up only) | **blocked at step 2** |
+| A05 (quiet, wave 2) | challenged (step-up) from step 3, **never blocked** | **blocked at step 2** |
 | A07 (quiet, wave 2) | blocked at step 4 | **blocked at step 2** |
 | False blocks on legitimate customers | 0 | 0 |
 
@@ -69,7 +69,7 @@ To finish, run with a working Claude key: `uv run python -m tripwire.bench --rep
 ```powershell
 cd d:\personal\hackathons\contextcon
 uv sync
-uv run pytest tests/ -q                                            # 61 tests, offline
+uv run pytest tests/ -q                                            # 67 tests, offline
 uv run python -m tripwire.pipeline --mode isolated --attack A01 --attack A05 --attack A07 --user U0241   # baseline, no Meko
 uv run python -m tripwire.pipeline --mode shared   --attack A01 --attack A05 --attack A07 --user U0241   # with Meko (about 90 calls)
 uv run python -m tripwire.explain shared-20261211-053512-e250      # explanations, audit report and Meko artifact
@@ -88,7 +88,7 @@ uv run uvicorn web.app:app --app-dir src --host 127.0.0.1 --port 8765   # dashbo
 
 ## Waiting for you
 1. **Meko credits.** Ask on the Meko Discord for more quota. It is needed for any further live shared run, the demo recording live, and a full-stream run.
-2. **Claude key: BLOCKER.** The current key hit its own console usage limit (about $5 spent; "You will regain access on 2027-01-01"). The benchmark therefore ran on Gemini only (`TRIPWIRE_DISABLE_CLAUDE=1`). Put the new key with the $25 cap in `.env` as ANTHROPIC_API_KEY. The code also enforces `LLM_SPEND_CAP_USD=25`. With the new key, re-run the benchmark to get the Claude numbers that match the live run.
+2. **Claude key: BLOCKER.** The current key hit its own console usage limit (about $5 spent; "You will regain access on 2027-01-01"). The one completed benchmark round ran before the limit, on Claude and Gemini. A Gemini-only retry (`TRIPWIRE_DISABLE_CLAUDE=1`) produced no complete run. Put the new key with the $25 cap in `.env` as ANTHROPIC_API_KEY. The code also enforces `LLM_SPEND_CAP_USD=25`. With the new key, re-run the benchmark to get the Claude numbers that match the live run.
    - Google retired `gemini-2.5-pro`; the smart tier now uses `gemini-3.8-flash` (audit log A-026).
 3. **Look at the dashboard in a browser** (command above) before recording.
 4. **AMP allow list** is tied to your current public IP. If it changes, re-run `uv run python -m tripwire.setup_meko --amp <new ip>`, or use the SQLite fallback.

@@ -1,6 +1,6 @@
 # Benchmark results
 
-**Status: partial.** One full round completed (isolated and broadcast; replay did not complete). The run stopped when the Claude API key reached its account usage limit. A Gemini-only fallback was tried, but Gemini returned 503 "high demand" through every retry. Re-run with a working Claude key:
+**Status: partial.** One full round completed (isolated and broadcast; replay did not complete). Rounds 2-10 all aborted when the Claude API key reached its account usage limit. A later Gemini-only attempt produced no complete run (503 "high demand", then truncated answers). Re-run with a working Claude key:
 
 ```powershell
 uv run python -m tripwire.bench --replay-from shared-20261211-053512-e250 --runs 10
@@ -18,7 +18,7 @@ uv run python -m tripwire.bench --replay-from shared-20261211-053512-e250 --runs
   - "First-block step": 1-5; 6 means never blocked.
   - "False blocks": blocks on legitimate events. Attacker spray on bystander accounts does not count (A-018).
 
-## Results (1 round, Claude Haiku 5.5 signal agents and Claude Sonnet 5.5 case agent)
+## Results (1 round: signal agents on Gemini 2.5 Flash and Claude Haiku 5.5, case agent Claude Sonnet 5.5)
 
 | Metric | isolated | broadcast |
 |---|---|---|
@@ -39,7 +39,7 @@ uv run python -m tripwire.bench --replay-from shared-20261211-053512-e250 --runs
 - 90 Meko calls.
 
 ## Reading it
-- Shared team knowledge is what stops the quiet attacks early. Whether it is pasted (broadcast) or retrieved from Meko (live), both block wave 2 at step 2; without it, the quiet attacks are blocked at step 4 or not at all.
+- Shared team knowledge is what stops the quiet attacks early. Whether it is pasted (broadcast) or retrieved from Meko (live), both block wave 2 at step 2; without it, they are blocked at step 4, or only at the takeover itself (step 5).
 - Context size per case decision, measured:
   - No memory: 121 tokens.
   - Live Meko retrieval: 883 on average, 1,611 at the peak.

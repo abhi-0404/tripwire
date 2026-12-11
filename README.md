@@ -101,7 +101,7 @@ learns its playbook from that case:
 
 | Quiet wave-2 attack (same crew) | Without shared memory | With Meko shared memory |
 |---|---|---|
-| A05 | never blocked (step-up only) | **blocked at step 2** (the attacker's first login) |
+| A05 | challenged (step-up) from step 3, never blocked | **blocked at step 2** (the attacker's first login) |
 | A07 | blocked at step 4 | **blocked at step 2** |
 | Legitimate customers blocked | 0 | 0 |
 

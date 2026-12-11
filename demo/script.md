@@ -26,7 +26,7 @@ run's conversation in a second tab, browser zoom 110%.
 ## 2:30-3:30 Wave 2: the same crew comes back quietly
 - Click A05: no password spraying, home-ISP address, a city in the victim's own country.
 - Without shared memory (`isolated-20261211-052540-4427`): the agents see "a customer replacing a phone".
-  A05 is stepped up but **never blocked**; A07 is blocked only at step 4 (show the chip rows).
+  A05 is challenged (step-up) from step 3 but **never blocked**; A07 is blocked only at step 4 (show the chip rows).
 - With Meko (`shared-20261211-053512-e250`): the device agent's watchlist (from shared knowledge) flags the
   fp-a3f device family at the first login, and the case agent **blocks both at step 2**. Show the decision trace
   panel: the recalled playbook line, the reasoning and the plain-English explanation. "Anyone can answer why the

@@ -7,13 +7,15 @@ All numbers come from live runs on the final data (seed 7, commit 47b0859 or lat
 | | No shared memory (`isolated-20261211-052540-4427`) | Meko shared memory (`shared-20261211-053512-e250`) |
 |---|---|---|
 | A01: loud, wave 1, the team learns from it | first block at step 3 | first block at step 3 |
-| A05: quiet, wave 2, same crew | **never blocked** (step-up only) | **blocked at step 2** |
+| A05: quiet, wave 2, same crew | challenged (step-up) from step 3, **never blocked** | **blocked at step 2** |
 | A07: quiet, wave 2, same crew | blocked at step 4 | **blocked at step 2** |
 | False blocks on legitimate customers | 0 | 0 |
-| Legitimate events challenged (step-up) | 10 on 3 accounts | 4 on 1 account (only 1 legitimate account in this slice, so not like-for-like) |
+| Legitimate events challenged (step-up) | 10 on 3 accounts | 4 on 1 account |
 | Context tokens per case decision (mean) | 124 | 883 |
 
 Step 2 is the attacker's first successful login. Step 5 is the cash-out (the takeover).
+
+Both modes challenged (stepped up) every attack before the takeover. The difference memory makes is a **block** at the attacker's first login, instead of a block later or none. The step-up rows above cover different slices (3 legitimate accounts vs 1). On the same 4-account slice, the benchmark round had 4 challenged legitimate events in both isolated and broadcast mode.
 
 The isolated run also covered A06 and two more legitimate customers with a new phone, then an identity change, then a new payee:
 - A06 is crew C2, on new infrastructure. It was blocked at step 3.
@@ -41,6 +43,6 @@ Audit report for the headline run: [audit/shared-20261211-053512-e250.md](audit/
 See [benchmark-results.md](benchmark-results.md). It is **partial (1 round)** because the Claude key reached its account limit. Re-run it with a working key.
 
 ## Limits
-- The data is synthetic, with one seed and a small slice of 3 attacks. Meko quota allowed one final live shared run (765 of 779 calls used).
+- The data is synthetic, with one seed and a small slice of 3 attacks. Meko quota allowed one final live shared run (766 of 779 calls used).
 - The analyst confirmation is simulated from ground truth.
 - n = 1 per mode until the 10-run benchmark is re-run.

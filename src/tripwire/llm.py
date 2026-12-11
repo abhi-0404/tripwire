@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 import anthropic
+import httpx
 
 from pathlib import Path
 
@@ -29,22 +30,39 @@ GEMINI_MODELS: dict[Tier, str] = {
     # gemini-2.5-pro was retired (404, 2026-12-11); 3.8 flash is the strongest model that answers.
     "smart": os.environ.get("GEMINI_SMART_MODEL", "gemini-3.8-flash"),
 }
-# Account-level limits that will not clear within a run (not rate limits, which are transient).
-HARD_LIMIT_MARKERS = re.compile(r"reached your specified API usage limits|credit balance is too low", re.I)
-# Transient errors worth a short retry on the SAME key: server overload/5xx, timeouts, and per-minute
-# rate limits (429). Waiting respects the limit; keys are never rotated to get around a quota.
-TRANSIENT_MARKERS = re.compile(r"\b(429|500|502|503|504|529)\b|RESOURCE_EXHAUSTED|rate_limit|UNAVAILABLE|"
-                               r"overloaded|InternalServerError|ServerError|Timeout|timed out|ConnectionError|"
-                               r"APIConnectionError", re.I)
-GEMINI_THINKING_HEADROOM = int(os.environ.get("GEMINI_THINKING_HEADROOM", "12000"))
-RETRY_DELAYS_S =tuple(float(x) for x in os.environ.get("TRIPWIRE_RETRY_DELAYS", "3,8,20,45").split(","))
-# USD per 1M tokens (input, output). Claude: first-party list prices. Gemini: env-tunable estimate.
-PRICES: dict[str, tuple[float, float]] = {
-    "claude-haiku-5-5": (0.10, 0.50),
-    "claude-sonnet-5-5": (2.00, 10.00),
-    GEMINI_MODELS["fast"]: (float(os.environ.get("GEMINI_FAST_IN", "0.30")), float(os.environ.get("GEMINI_FAST_OUT", "2.50"))),
-    GEMINI_MODELS["smart"]: (float(os.environ.get("GEMINI_SMART_IN", "1.25")), float(os.environ.get("GEMINI_SMART_OUT", "10.0"))),
-}
+# Account-level limits that will not clear within a run: the vendor is switched off for the run.
+# Gemini daily quotas name a "...PerDay..." quota id; per-minute ones do not (those are retried).
+HARD_LIMIT_MARKERS = re.compile(r"reached your specified API usage limits|credit balance is too low|PerDay")
+TRANSIENT_STATUS = {429, 500, 502, 503, 504, 529}
+GEMINI_THINKING_HEADROOM = int(os.environ.get("GEMINI_THINKING_HEADROOM") or "12000")
+RETRY_DELAYS_S = tuple(float(x) for x in (os.environ.get("TRIPWIRE_RETRY_DELAYS") or "3,8,20,45").split(",")
+                       if x.strip())
+MAX_RETRY_DELAY_S = 60.0
+# After this many calls in a row that exhausted their retries, the vendor is switched off for the run.
+MAX_EXHAUSTED_CALLS = 3
+
+# USD per 1M tokens (input, output). Claude: first-party list prices. Gemini: list prices where known; a model
+# not in the table is costed at a conservative estimate (old 2.5-pro price) so the spend cap errs safe.
+GEMINI_PRICES = {"gemini-2.5-flash": (0.30, 2.50), "gemini-2.5-flash-lite": (0.10, 0.40)}
+GEMINI_UNKNOWN_PRICE = (1.25, 10.0)
+
+
+def _gemini_tier_price(tier: str) -> tuple[float, float]:
+    base = GEMINI_PRICES.get(GEMINI_MODELS[tier], GEMINI_UNKNOWN_PRICE)  # type: ignore[index]
+    t = tier.upper()
+    return (float(os.environ.get(f"GEMINI_{t}_IN") or base[0]), float(os.environ.get(f"GEMINI_{t}_OUT") or base[1]))
+
+
+def _build_prices() -> dict[str, tuple[float, float]]:
+    fast, smart = _gemini_tier_price("fast"), _gemini_tier_price("smart")
+    if GEMINI_MODELS["fast"] == GEMINI_MODELS["smart"] and fast != smart:
+        raise ValueError(f"{GEMINI_MODELS['fast']} is used for both Gemini tiers with different prices; "
+                         "set GEMINI_FAST_IN/OUT and GEMINI_SMART_IN/OUT to the same values")
+    return {"claude-haiku-5-5": (0.10, 0.50), "claude-sonnet-5-5": (2.00, 10.00),
+            GEMINI_MODELS["fast"]: fast, GEMINI_MODELS["smart"]: smart}
+
+
+PRICES: dict[str, tuple[float, float]] = _build_prices()
 
 
 class LLMError(RuntimeError):
@@ -53,6 +71,43 @@ class LLMError(RuntimeError):
 
 class SpendCapReached(LLMError):
     pass
+
+
+class VendorLimitReached(LLMError):
+    """Every vendor is switched off (account limit, daily quota or persistent failures): later calls would fail too."""
+
+
+class LLMOutputError(LLMError):
+    """The vendor answered (and billed) but the output was unusable: refused, not JSON, truncated."""
+
+    def __init__(self, msg: str, cost_usd: float = 0.0) -> None:
+        super().__init__(msg)
+        self.cost_usd = cost_usd
+
+
+def _status(exc: BaseException) -> int | None:
+    for attr in ("status_code", "code"):  # anthropic APIStatusError / google.genai APIError
+        v = getattr(exc, attr, None)
+        if isinstance(v, int):
+            return v
+    return None
+
+
+def classify(exc: BaseException) -> str:
+    """'hard_limit', 'transient' or 'fatal', from the exception type and HTTP status (not free text)."""
+    if isinstance(exc, LLMError):
+        return "fatal"  # our own parse/refusal/validation errors: retrying the same prompt will not help
+    if HARD_LIMIT_MARKERS.search(str(exc)):
+        return "hard_limit"
+    if isinstance(exc, (anthropic.APIConnectionError, httpx.TimeoutException, httpx.TransportError)):
+        return "transient"  # includes anthropic.APITimeoutError
+    return "transient" if _status(exc) in TRANSIENT_STATUS else "fatal"
+
+
+def _server_retry_delay(exc: BaseException) -> float | None:
+    """Gemini 429s say how long to wait ('retryDelay': '23s'); honour it, capped."""
+    m = re.search(r"retryDelay'?\"?:\s*'?\"?(\d+(?:\.\d+)?)s", str(exc))
+    return min(float(m.group(1)), MAX_RETRY_DELAY_S) if m else None
 
 
 class SpendLedger:
@@ -124,6 +179,15 @@ def _parse_json(text: str) -> dict[str, Any]:
     return data
 
 
+def _with_parsed(result: LLMResult, text: str) -> LLMResult:
+    """Attach the parsed JSON; unusable output still carries its cost so the ledger counts it."""
+    try:
+        result.data = _parse_json(text)
+    except LLMError as exc:
+        raise LLMOutputError(str(exc), result.cost_usd) from exc
+    return result
+
+
 class LLM:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
@@ -138,6 +202,7 @@ class LLM:
         # A vendor whose account limit is reached stays off for this process (no retry on every call).
         self.disabled: set[Vendor] = {v for v in ("claude", "gemini")
                                       if os.environ.get(f"TRIPWIRE_DISABLE_{v.upper()}") == "1"}
+        self._exhausted: dict[Vendor, int] = {"claude": 0, "gemini": 0}  # calls in a row that ran out of retries
 
     def _next_gemini_client(self) -> None:
         self._gemini = None
@@ -155,16 +220,29 @@ class LLM:
         return (self._claude if vendor == "claude" else self._gemini) is not None
 
     def _call_with_retry(self, vendor: Vendor, *args: Any) -> LLMResult:
-        """Retry only transient server-side errors (overload, 5xx, timeouts), with backoff.
-        Account limits, invalid keys and bad requests fail at once."""
+        """Retry transient errors (overload, 5xx, timeouts, per-minute 429) on the same key, with backoff.
+        Account limits, daily quotas, bad requests and unusable output fail at once."""
         call = self._call_claude if vendor == "claude" else self._call_gemini
+        t0 = time.perf_counter()
         for delay in (*RETRY_DELAYS_S, None):
+            self.ledger.check()
             try:
-                return call(*args)
+                result = call(*args)
+                self._exhausted[vendor] = 0
+                result.latency_s = time.perf_counter() - t0  # includes any backoff
+                return result
             except Exception as exc:
-                if delay is None or not TRANSIENT_MARKERS.search(f"{type(exc).__name__} {exc}"):
+                kind = classify(exc)
+                if kind == "hard_limit":
+                    self.disabled.add(vendor)
+                if kind != "transient":
                     raise
-                time.sleep(delay)
+                if delay is None:  # retries exhausted: a vendor that keeps failing is switched off
+                    self._exhausted[vendor] += 1
+                    if self._exhausted[vendor] >= MAX_EXHAUSTED_CALLS:
+                        self.disabled.add(vendor)
+                    raise
+                time.sleep(_server_retry_delay(exc) or delay)
         raise AssertionError("unreachable")
 
     def complete_json(
@@ -180,26 +258,33 @@ class LLM:
         self.ledger.check()
         order: list[Vendor] = [prefer, "gemini" if prefer == "claude" else "claude"]
         errors: list[str] = []
+        prefer_attempted = False
         for vendor in order:
             while self.available(vendor):
+                prefer_attempted = prefer_attempted or vendor == prefer
                 try:
                     result = self._call_with_retry(vendor, system, user, schema, tier, max_tokens)
                     self.ledger.add(result.cost_usd)  # paid for even if the output turns out invalid
                     result.data = validate(result.data, schema)
                 except Exception as exc:  # vendor failure or invalid output: try the other one
+                    if isinstance(exc, SpendCapReached):
+                        raise  # the cap applies to every vendor
+                    if isinstance(exc, LLMOutputError) and exc.cost_usd:
+                        self.ledger.add(exc.cost_usd)  # billed even though unusable
                     msg = str(exc)
                     errors.append(f"{vendor}: {type(exc).__name__}: {msg[:160]}")
                     if vendor == "gemini" and ("API_KEY_INVALID" in msg or "PERMISSION_DENIED" in msg):
                         self._next_gemini_client()  # invalid key: try the next configured key
                         continue
-                    if HARD_LIMIT_MARKERS.search(msg):
-                        self.disabled.add(vendor)
                     break
                 result.errors = errors
-                result.fallback_from = prefer if vendor != prefer else None
+                # Forced routing (preferred vendor switched off before the call) is not a fallback.
+                result.fallback_from = prefer if vendor != prefer and prefer_attempted else None
                 return result
             else:
-                errors.append(f"{vendor}: not configured")
+                errors.append(f"{vendor}: {'switched off (limit reached)' if vendor in self.disabled else 'not configured'}")
+        if self.disabled and not any(self.available(v) for v in order):
+            raise VendorLimitReached("; ".join(errors))
         raise LLMError("; ".join(errors))
 
     def _call_claude(self, system: str, user: str, schema: dict[str, Any], tier: Tier, max_tokens: int) -> LLMResult:
@@ -214,10 +299,11 @@ class LLM:
             output_config={"effort": "low" if tier == "fast" else "medium", "format": {"type": "json_schema", "schema": schema}},
         )
         latency = time.perf_counter() - t0
+        result = LLMResult({}, model, "claude", resp.usage.input_tokens, resp.usage.output_tokens, latency)
         if resp.stop_reason == "refusal":
-            raise LLMError("claude refused")
+            raise LLMOutputError("claude refused", result.cost_usd)
         text = next((b.text for b in resp.content if b.type == "text"), "")
-        return LLMResult(_parse_json(text), model, "claude", resp.usage.input_tokens, resp.usage.output_tokens, latency)
+        return _with_parsed(result, text)
 
     def _call_gemini(self, system: str, user: str, schema: dict[str, Any], tier: Tier, max_tokens: int) -> LLMResult:
         assert self._gemini
@@ -239,11 +325,12 @@ class LLM:
         )
         latency = time.perf_counter() - t0
         usage = resp.usage_metadata
-        return LLMResult(
-            _parse_json(resp.text or ""),
+        result = LLMResult(
+            {},
             model,
             "gemini",
             int(getattr(usage, "prompt_token_count", 0) or 0),
             int(getattr(usage, "candidates_token_count", 0) or 0) + int(getattr(usage, "thoughts_token_count", 0) or 0),
             latency,
         )
+        return _with_parsed(result, resp.text or "")
