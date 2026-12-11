@@ -1,0 +1,110 @@
+{
+  "E01902": {
+    "headline": "We blocked a password reset on account U0293 because it came from a device that belongs to a known attacker family.",
+    "what_happened": "A password reset was requested through support on account U0293 on 12 November 2026. The request came from device fp-a3f6fa2b, which had logged in from Singapore hours earlier, although the customer normally logs in from Kolkata.",
+    "why": "The device belongs to family fp-a3f, which is tied to confirmed attacker playbooks, and legitimate customers have not been seen using these devices. The account's history fits the pattern: a failed login, then a quiet login from a new device in Singapore, then a reset handled through an agent. A text-message check would not be safe here, because attackers in this pattern usually follow with a SIM swap that defeats it.",
+    "what_the_team_remembered": "Three confirmed attacker playbooks name this device family, and one names this exact device and its network. Earlier team signals showed the same family used to take over accounts U0021 and U0291, including SIM swaps, resets and a mule payee account, and the team had already flagged this device for a block at its login on this account.",
+    "what_we_did": "We blocked the session, froze all active sessions and held the reset along with any SIM swap or email change. The next steps are to verify the real customer by calling the number on file, add the device to the blocklist, and review the account for new payees or transfers.",
+    "model": "claude-sonnet-5-5",
+    "cost_usd": 0.012034
+  },
+  "E01913": {
+    "headline": "We blocked a new payee on account U0293 because it was added from a device that belongs to a device family our team has confirmed as attacker-owned.",
+    "what_happened": "On 13 Nov 2026 at 00:11 UTC, account U0293 added a new payee (ACCT-5830284) from device fp-a3f6fa2b. This followed a failed login, a new-device login from Singapore, and a password reset request earlier on the account.",
+    "why": "The device belongs to the fp-a3f family, which confirmed attacker playbooks tie to account takeovers. The account's own history fits a takeover: the customer normally logs in from Kolkata, but the new-device login came from Singapore, followed by a password reset and now a new payee. Text-message (SMS) verification would not stop this, because attackers in this pattern typically swap the SIM next.",
+    "what_the_team_remembered": "Shared memory held two confirmed attacker playbooks (0.99 and 0.95 confidence) naming the fp-a3f device family and saying to block when it appears on a new-device login or payee addition. Earlier team signals on this same account (events E01853 and E01902) had already recommended blocking this device, and similar payee additions on other accounts used the same device family.",
+    "what_we_did": "We blocked the payee addition and froze all active sessions for U0293, are holding the pending password reset and any SIM-swap or email change, are adding ACCT-5830284 to the mule payee watchlist and checking other accounts for it and fp-a3f devices, and will contact the genuine customer through previously verified contact details.",
+    "model": "claude-sonnet-5-5",
+    "cost_usd": 0.01297
+  },
+  "E01915": {
+    "headline": "We blocked a $3.35 test transfer from account U0293 because it came from a device that confirmed attacker playbooks tie to account takeovers.",
+    "what_happened": "At 00:15 UTC on 13 Nov 2026, account U0293 sent a $3.35 transfer to a payee that had been added only four minutes earlier. The request came from a device and network address that had not been seen on this account before.",
+    "why": "The device belongs to a family (fp-a3f) that confirmed attacker playbooks name, and legitimate customers do not share these devices. The account also shows the classic takeover sequence: a failed login, then a new device logging in from Singapore (the customer normally logs in from Kolkata, India), a password reset, a new payee, and now a small test transfer.",
+    "what_the_team_remembered": "Three confirmed attacker playbooks (0.95-0.99 confidence) name this device family, and one lists this exact device and network. Earlier decisions on the same device (login, password reset, payee add) were all blocks, and the same device family was used on accounts U0291 and U0021 to send money to a suspected mule payee, including a $9,100 transfer.",
+    "what_we_did": "We blocked the transfer and froze all sessions on the account, are holding the pending password reset and any SIM-swap or contact changes, froze the payee for mule investigation, and will contact the customer through a verified separate channel rather than SMS.",
+    "model": "claude-sonnet-5-5",
+    "cost_usd": 0.012746
+  },
+  "E01949": {
+    "headline": "We blocked a $6,600 transfer from account U0293 because it came from a device tied to confirmed attacker playbooks, as part of an apparent account takeover.",
+    "what_happened": "On 13 November 2026 at 04:59 UTC, account U0293 tried to send $6,600 to a payee (ACCT-5830284) that had been added only hours earlier. The request came from a device the customer had never used before, connecting from Singapore.",
+    "why": "The device belongs to a device family (fp-a3f) that our team has confirmed as attacker-owned. The account also shows a classic takeover sequence: a failed login, then a login from a new device in Singapore (the customer normally logs in from India), a password reset, a new payee, a $3.35 test transfer, and now a large transfer. Because the attacker can defeat text-message verification, a step-up check would not have been safe.",
+    "what_the_team_remembered": "Three confirmed attacker playbooks (confidence 0.99, 0.99 and 0.95) say any device from the fp-a3f family on a new-device login or payee addition should be blocked rather than relying on text-message checks. Earlier team signals on this same account, and on other accounts (U0291, U0021) using fp-a3f devices and the same kind of payee cash-out, matched this pattern. Earlier decisions on this account's login, password reset, payee addition and test transfer were all blocks.",
+    "what_we_did": "We blocked the transfer and froze all sessions on the account. We are holding the pending password reset and any SIM-swap or email changes, contacting the customer through a verified separate channel, flagging the payee as a suspected mule account, and adding the device to the blocklist.",
+    "model": "claude-sonnet-5-5",
+    "cost_usd": 0.013952
+  },
+  "E01853": {
+    "headline": "We blocked a login to account U0293 because it came from a device belonging to a known attacker device family, not a normal new device.",
+    "what_happened": "At 14:19 UTC on 12 November, someone successfully logged in to account U0293 from a new device (fp-a3f6fa2b) in Singapore. About seven minutes earlier, a failed login had come from the same device and network address.",
+    "why": "The device belongs to family fp-a3f, which is tied to two confirmed attacker playbooks. The customer normally logs in from Kolkata, India on two other devices, so this was a new device in a new country. A text-message check would not be enough, because attackers in these cases usually follow up with a SIM swap that defeats it.",
+    "what_the_team_remembered": "Shared memory held two confirmed attacker playbooks (confidence 1.00 and 0.99) saying any device from family fp-a3f on a new-device login must be blocked, not just challenged. Earlier team signals had already seen this device family in takeover activity on accounts U0021 and U0291.",
+    "what_we_did": "We blocked the session, froze all active sessions, and put holds on any password reset, SIM swap, email change or new payee request, and we will contact the customer through a trusted separate channel to verify and reset credentials, while adding the device and network to the watchlist and searching for other accounts touched by this device family.",
+    "model": "claude-sonnet-5-5",
+    "cost_usd": 0.010816
+  },
+  "E00734": {
+    "headline": "We blocked the new payee on account U0291 because the device behind it matches a confirmed attacker playbook that was already in progress on this account.",
+    "what_happened": "At 15:14 UTC on 3 November, a new payee (ACCT-5830217) was added to account U0291 from a Moscow-based hosting network, while the customer normally logs in from Chicago. This followed a burst of failed logins, a new-device login and a password reset request on the same account earlier that day.",
+    "why": "The device used to add the payee is the same one that made five failed logins in about three minutes, then logged in successfully at 00:59 and requested a password reset at 04:47, all from the same Moscow hosting network. That timing closely matches a known takeover pattern in which the final step is moving money out through a new payee. Several of our monitoring agents had already flagged this account as being taken over, so confidence in the decision is very high (0.97).",
+    "what_the_team_remembered": "Shared memory held a confirmed attacker playbook naming this exact device (and its related device family) and the Moscow hosting network, with the instruction to block on reappearance and not to rely on SMS verification. Earlier team signals about the failed logins, new-device login and password reset also contributed. An earlier password reset alert had noted no matching playbook, so this was the point where the playbook was recognised.",
+    "what_we_did": "We blocked the payee and froze all active sessions, are holding the password reset and any outgoing transfers, will contact the customer through a previously verified channel (not SMS) to re-verify identity, and have added the payee account to the watchlist to check for other accounts using this device or payee.",
+    "model": "claude-sonnet-5-5",
+    "cost_usd": 0.011276
+  },
+  "E00735": {
+    "headline": "We blocked a $1.11 transfer from account U0291 because it came from a device and network tied to a confirmed account-takeover attack pattern.",
+    "what_happened": "On November 3 at 15:17 UTC, a $1.11 transfer was attempted to a payee (ACCT-5830217) that had been added to the account only three minutes earlier. It came from the same unfamiliar device that had logged in from Moscow earlier that day.",
+    "why": "The device is named in a confirmed attacker playbook, so it is treated as belonging to the attacker rather than the customer. The account's own history also shows a full takeover sequence: a burst of failed logins, a successful login from a new device in Moscow through a hosting network, a password reset request, a new payee, and now this transfer. The customer normally logs in from Chicago, and the tiny amount looks like a test ahead of a larger cash-out.",
+    "what_the_team_remembered": "Shared memory held a confirmed playbook describing proxy-hosted credential stuffing followed by a new-device login, password reset, and payee cash-out, which matched this device, network, and timing. Earlier alerts from the login, device, support, and transaction monitors on this account also fit that pattern.",
+    "what_we_did": "We blocked the transfer, froze all active sessions, and are holding the password reset and any cash-out to the payee, while contacting the customer through a trusted channel to recover the account and flagging the payee as a suspected mule account.",
+    "model": "claude-sonnet-5-5",
+    "cost_usd": 0.010956
+  },
+  "E00765": {
+    "headline": "We blocked a $9,200 transfer from account U0291 because it came from a device and network tied to a confirmed account-takeover playbook.",
+    "what_happened": "On 3 November 2026 at 21:59 UTC, a $9,200 transfer was requested from account U0291 to a recently added payee (ACCT-5830217). It came from a device never seen on this account, through a hosting network.",
+    "why": "The device (fp-a3f8f4a1) is named in a confirmed attacker playbook, so it belongs to the attacker rather than the customer. The account's own history shows a full takeover sequence: failed logins, a new-device login from Moscow, a password reset, a new payee, two small test transfers ($1.11 and $2.64), and now a large cash-out. The transfer also came from the same device and network area as the earlier steps.",
+    "what_the_team_remembered": "Shared memory held a confirmed playbook for proxy-hosted credential stuffing followed by password reset and payee cash-out, naming this exact device. Earlier team signals on this account (the failed-login burst, the new-device login, the password reset, the new payee and the small test transfer) all fit that pattern, and the playbook said to block if this device reappeared and not to rely on SMS step-up.",
+    "what_we_did": "We blocked the transfer, froze all active sessions, and are holding the password reset and any payee changes while the customer is contacted through a trusted channel; the payee and device family are flagged to protect other accounts.",
+    "model": "claude-sonnet-5-5",
+    "cost_usd": 0.011234
+  },
+  "E00896": {
+    "headline": "We required extra identity verification (step-up) before issuing a replacement SIM on account U0241, because the request followed a new-device login and is a risky change, though nothing links it to a known attacker.",
+    "what_happened": "A SIM swap request came in on account U0241 about 770 minutes (roughly 13 hours) after a login from a new device. The request came through the support channel.",
+    "why": "The new device logged in from the same country, city, network and IP address the customer used on 2026-11-01 and 2026-11-02, which looks like a customer replacing a phone rather than a takeover. There were no repeated failed logins, no new payees and no money movement. A SIM swap after a new-device login is still a sensitive identity change, so we rated it medium risk with 80% confidence and want the customer confirmed first.",
+    "what_the_team_remembered": "Shared memory holds a confirmed attacker playbook and earlier alerts on a different account (U0291), involving device family fp-a3f, network AS9009 and addresses 203.0.113.x. None of these match this case: the device is fp-808..., the network is AS1221 and the IP is 101.178.169.59, so the playbook was checked and ruled out as a match.",
+    "what_we_did": "We are holding the replacement SIM until the customer is verified through a trusted channel that does not use SMS (such as the banking app on a known device or a call-back to the number on file), monitoring the account for new payees or transfers for 24-48 hours, and escalating to a block if verification fails or any attacker-linked signs appear.",
+    "model": "claude-sonnet-5-5",
+    "cost_usd": 0.010614
+  },
+  "E00905": {
+    "headline": "We asked the customer on account U0241 for extra verification, instead of blocking, because a new payee followed a new device and a SIM swap request, but nothing links it to the known attacker.",
+    "what_happened": "At 23:31 UTC on 4 November 2026, account U0241 added a first-time payee (ACCT-5928145) from a new device. This came after a new-device login at 08:57 and a SIM swap request at 21:47 the same day, plus an identity change.",
+    "why": "The sequence of new device, SIM swap request, then new payee looks like a takeover followed by a cash-out attempt. However, the device, network and payee do not match the confirmed attacker's, and the access came from the same Sydney network and country as earlier logins, which fits a customer replacing a phone. There was also no burst of failed logins. Because a SIM swap is in play, text messages cannot be trusted for verification.",
+    "what_the_team_remembered": "Shared memory held a confirmed attacker playbook (device family fp-a3f, network AS9009, 203.0.113.x addresses, mule payee ACCT-5830217), and none of it matched this account, which is why we did not block. An earlier support signal on this account had already advised verifying the customer outside of text messages before the SIM swap went ahead.",
+    "what_we_did": "We required strong verification through a non-SMS channel (in-app biometric or a call-back to the number on file) before the payee is activated. The SIM swap and any transfers to ACCT-5928145 are on hold, the account is being monitored, and we will escalate to a block if verification fails.",
+    "model": "claude-sonnet-5-5",
+    "cost_usd": 0.01142
+  },
+  "E00911": {
+    "headline": "A 427.84 transfer on account U0241 was sent for extra identity verification rather than blocked, because the activity looks like a possible takeover but matches no known attacker pattern.",
+    "what_happened": "On 5 November the customer sent a 427.84 transfer to a payee added only about two hours earlier, using a device that was new to the account. This followed a new-device login and a SIM swap request the day before.",
+    "why": "The order of events (new device, SIM swap request, new payee, transfer) is the shape of an account takeover. However, the new device is in Sydney, on the same network and IP address as earlier logins, which fits a customer replacing a phone. There were no bursts of failed logins, no hosting or proxy network, and the amount is small.",
+    "what_the_team_remembered": "Earlier team notes on this account flagged the same device, SIM swap request and new payee as worrying but not linked to any attacker. The confirmed attacker playbook (a specific device family, a Moscow hosting network, and a specific network range) was checked and nothing matched.",
+    "what_we_did": "We require the customer to verify by a call-back to the number on file before the transfer is released, hold further high-value transfers to this payee, verify the SIM swap through a separate channel, and escalate to a block if verification fails or any attacker identifier appears.",
+    "model": "claude-sonnet-5-5",
+    "cost_usd": 0.010592
+  },
+  "E01514": {
+    "headline": "We asked the customer for extra identity verification instead of blocking a $1,400.45 transfer, because it looks like a takeover but nothing links it to known attackers.",
+    "what_happened": "Account U0241 sent $1,400.45 (about 6 times its usual $222) to a payee added only about 5 minutes earlier, from a device that is new compared with the earlier one. This follows a SIM swap request on 4 November and an earlier new payee and transfer on the account.",
+    "why": "The sequence of SIM swap request, new payee, then a larger transfer is the shape of an account takeover. However, all activity comes from the customer's usual area (Sydney, Australia) on the same ordinary home network, with no hosting or proxy network and no burst of failed logins. The new device also first logged in on 6 November from that same network, so this may simply be a customer who changed phones and is paying a new person.",
+    "what_the_team_remembered": "Earlier alerts on this same account showed the same worrying sequence, but each was stepped up and no link to attackers was found. The confirmed attacker playbook (device family fp-a3f, network AS9009, address range 203.0.113.x) was checked and none of it matches here.",
+    "what_we_did": "We require stronger verification through a channel other than SMS (such as a call-back or in-app biometric check) and hold further high-value transfers to payee ACCT-6160669 until the customer confirms; if the customer denies the SIM swap, we escalate to a block and freeze sessions.",
+    "model": "claude-sonnet-5-5",
+    "cost_usd": 0.01167
+  }
+}

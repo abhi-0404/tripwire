@@ -1,0 +1,2041 @@
+{
+  "run_id": "isolated-20261211-052540-4427",
+  "mode": "isolated",
+  "users": [
+    "U0021",
+    "U0033",
+    "U0046",
+    "U0156",
+    "U0241",
+    "U0291",
+    "U0293"
+  ],
+  "conversation_id": null,
+  "replay_from": null,
+  "event_store": "AmpStore",
+  "aborted": null,
+  "replay_misses": 0,
+  "n_selected": 42,
+  "n_escalated": 41,
+  "n_case_decisions": 38,
+  "wall_s": 312.3,
+  "meko_calls": 0,
+  "usage": {
+    "login-agent": {
+      "calls": 9,
+      "input_tokens": 5716,
+      "output_tokens": 1012,
+      "cost_usd": 0.0042448,
+      "latency_s": 11.989437300013378,
+      "fallbacks": 0,
+      "models": [
+        "gemini-2.5-flash"
+      ]
+    },
+    "case-agent": {
+      "calls": 38,
+      "input_tokens": 90646,
+      "output_tokens": 17644,
+      "cost_usd": 0.35773200000000005,
+      "latency_s": 172.69910180002626,
+      "fallbacks": 0,
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    "device-agent": {
+      "calls": 4,
+      "input_tokens": 2103,
+      "output_tokens": 386,
+      "cost_usd": 0.0015959,
+      "latency_s": 10.241672100004507,
+      "fallbacks": 0,
+      "models": [
+        "gemini-2.5-flash"
+      ]
+    },
+    "support-agent": {
+      "calls": 7,
+      "input_tokens": 6422,
+      "output_tokens": 2342,
+      "cost_usd": 0.0018132,
+      "latency_s": 18.396215899992967,
+      "fallbacks": 0,
+      "models": [
+        "claude-haiku-5-5"
+      ]
+    },
+    "txn-agent": {
+      "calls": 22,
+      "input_tokens": 24338,
+      "output_tokens": 8205,
+      "cost_usd": 0.006536300000000001,
+      "latency_s": 57.41324140006327,
+      "fallbacks": 0,
+      "models": [
+        "claude-haiku-5-5"
+      ]
+    }
+  },
+  "total": {
+    "calls": 80,
+    "input_tokens": 129225,
+    "output_tokens": 29589,
+    "cost_usd": 0.37192220000000004,
+    "latency_s": 270.7396685001004,
+    "fallbacks": 0,
+    "models": [
+      "claude-haiku-5-5",
+      "claude-sonnet-5-5",
+      "gemini-2.5-flash"
+    ]
+  },
+  "learned_patterns": [],
+  "score": {
+    "attacks": [
+      {
+        "attack_id": "A01",
+        "campaign": "C1",
+        "wave": 1,
+        "user_id": "U0291",
+        "first_intervention_step": 1,
+        "first_intervention_action": "step_up",
+        "first_block_step": 3,
+        "intervened_before_takeover": true,
+        "blocked_before_takeover": true,
+        "stopped_before_takeover": true
+      },
+      {
+        "attack_id": "A05",
+        "campaign": "C1",
+        "wave": 2,
+        "user_id": "U0021",
+        "first_intervention_step": 3,
+        "first_intervention_action": "step_up",
+        "first_block_step": null,
+        "intervened_before_takeover": true,
+        "blocked_before_takeover": false,
+        "stopped_before_takeover": true
+      },
+      {
+        "attack_id": "A06",
+        "campaign": "C2",
+        "wave": 2,
+        "user_id": "U0033",
+        "first_intervention_step": 1,
+        "first_intervention_action": "step_up",
+        "first_block_step": 3,
+        "intervened_before_takeover": true,
+        "blocked_before_takeover": true,
+        "stopped_before_takeover": true
+      },
+      {
+        "attack_id": "A07",
+        "campaign": "C1",
+        "wave": 2,
+        "user_id": "U0293",
+        "first_intervention_step": 2,
+        "first_intervention_action": "step_up",
+        "first_block_step": 4,
+        "intervened_before_takeover": true,
+        "blocked_before_takeover": true,
+        "stopped_before_takeover": true
+      }
+    ],
+    "intervened_before_takeover": 4,
+    "blocked_before_takeover": 3,
+    "stopped_before_takeover": 4,
+    "n_attacks": 4,
+    "false_positive_events": [
+      "E00896",
+      "E00905",
+      "E00911",
+      "E01256",
+      "E01264",
+      "E01395",
+      "E01423",
+      "E01463",
+      "E01514",
+      "E01603"
+    ],
+    "n_false_positives": 10,
+    "false_positive_users": [
+      "U0046",
+      "U0156",
+      "U0241"
+    ],
+    "false_block_events": [],
+    "n_false_blocks": 0,
+    "n_false_step_ups": 10,
+    "bystander_spray_stopped": []
+  },
+  "rows": [
+    {
+      "event_id": "E00637",
+      "ts": "2026-11-03T00:40:55Z",
+      "user_id": "U0291",
+      "type": "login_failed",
+      "route": "login",
+      "prefilter_score": 0.5,
+      "risk": "medium",
+      "signal": "Account U0291 experienced multiple failed login attempts from a hosting/proxy network in Moscow using IP 203.0.113.11.",
+      "indicators": [
+        "user:U0291",
+        "net24:203.0.113",
+        "asn:AS9009",
+        "fp:fp-a3f8f4a1"
+      ],
+      "action": "step_up",
+      "confidence": 0.7,
+      "reasoning": "Three failed logins in about a minute came from a hosting/proxy network in Moscow on a device never seen on this account, while the customer normally logs in from Chicago. This looks like credential stuffing, but no login has succeeded and no identity change or money movement has followed yet. No confirmed attacker playbook is linked, so a block is not justified, but strong verification is needed before any access.",
+      "plan": [
+        "Require strong re-authentication for any successful login from this device or network",
+        "Temporarily rate-limit or challenge further logins from AS9009 and 203.0.113.0/24",
+        "Flag the account for heightened monitoring of resets, SIM swaps, email changes and new payees",
+        "Check other accounts for failed logins from the same device family fp-a3f and the same network"
+      ],
+      "evidence": [
+        "3 login_failed events between 00:39:48Z and 00:40:55Z from 203.0.113.11 (AS9009, Moscow, RU)",
+        "Signal describes a hosting/proxy network",
+        "New device fp-a3f8f4a1 not seen in history; the customer's usual device is fp-0d82c6d1 on US AS7922 in Chicago",
+        "No recalled context linking the device, IP or ASN to a confirmed attacker playbook",
+        "No successful login, identity change, payee or transfer after the failures"
+      ],
+      "recalled": [],
+      "context": [],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 0,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E00638",
+      "ts": "2026-11-03T00:41:32Z",
+      "user_id": "U0291",
+      "type": "login_failed",
+      "route": "login",
+      "prefilter_score": 0.65,
+      "risk": "medium",
+      "signal": "Account U0291 experienced multiple failed login attempts from a hosting/proxy network in Moscow using IP 203.0.113.11 with device fp-a3f8f4a1.",
+      "indicators": [
+        "user:U0291",
+        "ip:203.0.113.11",
+        "asn:AS9009",
+        "fp:fp-a3f8f4a1"
+      ],
+      "action": "step_up",
+      "confidence": 0.72,
+      "reasoning": "There is a burst of four failed logins from a hosting/proxy network in Moscow on a device never seen on this account, while the customer normally logs in from Chicago. No login has succeeded and there has been no identity change or money movement, so this is likely credential stuffing that has not yet gotten in. Nothing links the device or network to a confirmed attacker playbook, so blocking is not justified yet, but strong re-authentication is needed for any next access.",
+      "plan": [
+        "Require strong out-of-band re-authentication for any successful login from this device or network",
+        "Flag the account for heightened monitoring of password resets, SIM swap, email changes and new payees",
+        "Rate-limit or challenge further attempts from IP 203.0.113.11 and ASN AS9009",
+        "Escalate to block if a successful login is followed by an identity change or new payee"
+      ],
+      "evidence": [
+        "Four login_failed events between 00:39:48Z and 00:41:32Z from 203.0.113.11 (AS9009, Moscow, RU)",
+        "Device fp-a3f8f4a1 (family fp-a3f) never seen on this account; customer's usual device is fp-0d82c6d1 in Chicago, US on AS7922",
+        "No successful login, identity change, payee or transfer from the new device",
+        "Recalled team context: similar earlier event on this account was handled as step_up",
+        "No confirmed attacker playbook match for the fingerprint family or IP in the provided context"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-03T00:40:55Z login_failed: step_up (Three failed logins in about a minute came from a hosting/proxy network in Moscow on a device never seen on this account, while the customer normally logs in fr)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 51,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E00640",
+      "ts": "2026-11-03T00:42:11Z",
+      "user_id": "U0291",
+      "type": "login_failed",
+      "route": "login",
+      "prefilter_score": 0.95,
+      "risk": "medium",
+      "signal": "Account U0291 experienced repeated failed login attempts from a hosting/proxy network in Moscow using IP 203.0.113.11 and device fp-a3f8f4a1.",
+      "indicators": [
+        "user:U0291",
+        "net24:203.0.113",
+        "asn:AS9009",
+        "fp:fp-a3f8f4a1"
+      ],
+      "action": "step_up",
+      "confidence": 0.8,
+      "reasoning": "There is a burst of five failed logins from a hosting/proxy network in Moscow on a device never seen on this account, while the customer normally logs in from Chicago on a home ISP. This looks like credential stuffing, but no login has succeeded and no identity change or money movement has followed, and nothing links the device or network to a confirmed attacker playbook. Requiring strong re-authentication and watching for a success is proportionate.",
+      "plan": [
+        "Require strong out-of-band re-authentication for any successful login from this device or network",
+        "Temporarily rate-limit or lock further password attempts from 203.0.113.0/24 and AS9009",
+        "Flag the account for heightened monitoring of password resets, SIM swap, email change and new payees",
+        "Escalate to block if a login succeeds followed by an identity change or new payee"
+      ],
+      "evidence": [
+        "Five login_failed events 00:39:48-00:42:11Z from 203.0.113.11 (AS9009, hosting/proxy, Moscow, RU)",
+        "Device fp-a3f8f4a1 never seen on this account; prior device was fp-0d82c6d1",
+        "Customer's normal activity is Chicago, US on AS7922",
+        "No confirmed attacker playbook link and no successful login, identity change, or payee activity",
+        "Recalled context shows prior step_up decisions on the same burst"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-03T00:40:55Z login_failed: step_up (Three failed logins in about a minute came from a hosting/proxy network in Moscow on a device never seen on this account, while the customer normally logs in fr)",
+        "2026-11-03T00:41:32Z login_failed: step_up (There is a burst of four failed logins from a hosting/proxy network in Moscow on a device never seen on this account, while the customer normally logs in from C)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 102,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E00642",
+      "ts": "2026-11-03T00:42:39Z",
+      "user_id": "U0291",
+      "type": "login_failed",
+      "route": "login",
+      "prefilter_score": 0.95,
+      "risk": "high",
+      "signal": "Account U0291 is under active credential stuffing attack from hosting network AS9009 using device fp-a3f8f4a1 with repeated failed logins.",
+      "indicators": [
+        "user:U0291",
+        "fp:fp-a3f8f4a1",
+        "asn:AS9009",
+        "net24:203.0.113"
+      ],
+      "action": "step_up",
+      "confidence": 0.8,
+      "reasoning": "Six failed logins in about three minutes came from a hosting network in Moscow on a device never seen on this account, while the customer normally logs in from Chicago on a home ISP. This looks like credential stuffing, but every attempt has failed and nothing links this device or network to a confirmed attacker playbook. There has been no successful login, identity change or money movement yet, so blocking is not warranted; strong re-authentication should be required for any access.",
+      "plan": [
+        "Require strong out-of-band re-authentication for any successful login on U0291 from a new device or network",
+        "Rate-limit or temporarily challenge further attempts from fp-a3f8f4a1 and the 203.0.113.0/24 range",
+        "Watch U0291 closely for a password reset, SIM swap, email change or new payee, and escalate to block if any appears",
+        "Consider notifying the customer of the suspicious login attempts"
+      ],
+      "evidence": [
+        "Five failed logins from 203.0.113.11 (AS9009 hosting network, Moscow, RU) between 00:39:48Z and 00:42:11Z, plus the current event at 00:42:39Z",
+        "Device fp-a3f8f4a1 has never been seen on this account; the customer's history shows Chicago, US, AS7922, device fp-0d82c6d1",
+        "No successful login, identity change, new payee or transfer from the unfamiliar access so far",
+        "Earlier team decisions on the same burst were step_up",
+        "No recalled confirmed attacker playbook match for this device family or network"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-03T00:40:55Z login_failed: step_up (Three failed logins in about a minute came from a hosting/proxy network in Moscow on a device never seen on this account, while the customer normally logs in fr)",
+        "2026-11-03T00:41:32Z login_failed: step_up (There is a burst of four failed logins from a hosting/proxy network in Moscow on a device never seen on this account, while the customer normally logs in from C)",
+        "2026-11-03T00:42:11Z login_failed: step_up (There is a burst of five failed logins from a hosting/proxy network in Moscow on a device never seen on this account, while the customer normally logs in from C)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 153,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E00646",
+      "ts": "2026-11-03T00:59:17Z",
+      "user_id": "U0291",
+      "type": "login_success",
+      "route": "device",
+      "prefilter_score": 0.85,
+      "risk": "medium",
+      "signal": "User U0291 logged in from a new device fp-a3f8f4a1 and a new country RU via proxy network AS9009 after repeated failures.",
+      "indicators": [
+        "user:U0291",
+        "fp:fp-a3f8f4a1",
+        "net24:203.0.113",
+        "asn:AS9009"
+      ],
+      "action": "step_up",
+      "confidence": 0.8,
+      "reasoning": "After six failed attempts, a login finally succeeded from a device never seen on this account, in Russia, on a proxy network, while the customer normally logs in from Chicago. This looks like credential stuffing that worked, but there is no identity change, new payee, or money movement yet, and nothing links the device to a confirmed attacker playbook. Strong re-authentication is needed before any further access.",
+      "plan": [
+        "Require strong out-of-band re-authentication before the session proceeds",
+        "Restrict sensitive actions (payee adds, profile changes, transfers) on this session until verified",
+        "Flag the account for heightened monitoring of support-channel identity changes, SIM swaps and new payees",
+        "Escalate to block and freeze sessions if an identity change or new payee follows"
+      ],
+      "evidence": [
+        "login_success at 00:59:17Z from fp-a3f8f4a1, a device never seen on this account",
+        "Country RU (Moscow) on AS9009 proxy network versus usual US/Chicago on AS7922",
+        "Six failed logins from the same device and AS9009 between 00:39 and 00:43 preceding the success",
+        "Earlier team decisions on the failed-login burst were step_up",
+        "No identity change, payee, or transfer yet and no confirmed-attacker playbook match"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-03T00:40:55Z login_failed: step_up (Three failed logins in about a minute came from a hosting/proxy network in Moscow on a device never seen on this account, while the customer normally logs in fr)",
+        "2026-11-03T00:41:32Z login_failed: step_up (There is a burst of four failed logins from a hosting/proxy network in Moscow on a device never seen on this account, while the customer normally logs in from C)",
+        "2026-11-03T00:42:11Z login_failed: step_up (There is a burst of five failed logins from a hosting/proxy network in Moscow on a device never seen on this account, while the customer normally logs in from C)",
+        "2026-11-03T00:42:39Z login_failed: step_up (Six failed logins in about three minutes came from a hosting network in Moscow on a device never seen on this account, while the customer normally logs in from )"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 205,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E00672",
+      "ts": "2026-11-03T04:47:13Z",
+      "user_id": "U0291",
+      "type": "password_reset_request",
+      "route": "support",
+      "prefilter_score": 0.6,
+      "risk": "medium",
+      "signal": "Password reset requested on account U0291 via app 227 minutes after a new-device login, alongside a failed-login burst and a hosting/proxy ASN (AS9009, RU) with no watchlist match; hold the reset and verify the customer out-of-band before completing it.",
+      "indicators": [
+        "user:U0291",
+        "ip:203.0.113.66",
+        "net24:203.0.113",
+        "asn:AS9009",
+        "fp:fp-a3f8f4a1",
+        "family:fp-a3f"
+      ],
+      "action": "block",
+      "confidence": 0.86,
+      "reasoning": "This account shows the start of a takeover from unfamiliar access. Six failed logins came from a hosting/proxy network in Moscow, then a login succeeded from a never-seen device in a country the customer doesn't normally use. A password reset, an identity change, was then requested from that same device, and the next step would likely be a new payee or cash-out. There is no confirmed attacker playbook match, but the sequence itself meets the block criteria.",
+      "plan": [
+        "Deny the password reset and freeze all active sessions for U0291",
+        "Revoke the session created by fp-a3f8f4a1 and block further actions from it",
+        "Contact the customer through a verified out-of-band channel (not SMS to a possibly changed number) before restoring access",
+        "Flag fp family fp-a3f and AS9009 activity for the fraud team to review"
+      ],
+      "evidence": [
+        "Six login_failed events from 203.0.113.11 (AS9009, Moscow) between 00:39 and 00:42",
+        "login_success at 00:59:17 from 203.0.113.66 on new device fp-a3f8f4a1",
+        "new_device event for fp-a3f8f4a1 in Russia on a hosting/proxy ASN, while the customer normally logs in from a different country",
+        "password_reset_request at 04:47:13 from the same device and network, an identity change following the unfamiliar access",
+        "Recalled context repeatedly flagged the failed-login burst and the success as step_up-level risk from unfamiliar access"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-03T00:40:55Z login_failed: step_up (Three failed logins in about a minute came from a hosting/proxy network in Moscow on a device never seen on this account, while the customer normally logs in fr)",
+        "2026-11-03T00:41:32Z login_failed: step_up (There is a burst of four failed logins from a hosting/proxy network in Moscow on a device never seen on this account, while the customer normally logs in from C)",
+        "2026-11-03T00:42:11Z login_failed: step_up (There is a burst of five failed logins from a hosting/proxy network in Moscow on a device never seen on this account, while the customer normally logs in from C)",
+        "2026-11-03T00:42:39Z login_failed: step_up (Six failed logins in about three minutes came from a hosting network in Moscow on a device never seen on this account, while the customer normally logs in from )",
+        "2026-11-03T00:59:17Z login_success: step_up (After six failed attempts, a login finally succeeded from a device never seen on this account, in Russia, on a proxy network, while the customer normally logs i)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 256,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E00734",
+      "ts": "2026-11-03T15:14:32Z",
+      "user_id": "U0291",
+      "type": "payee_added",
+      "route": "txn",
+      "prefilter_score": 0.75,
+      "risk": "medium",
+      "signal": "User U0291 added first-time payee ACCT-5830217 within 24h of a new-device login and an identity change, from hosting network AS9009 in Moscow; no watchlist match, but hold outbound transfers to this payee and verify the user out-of-band before any cash-out.",
+      "indicators": [
+        "user:U0291",
+        "payee:ACCT-5830217",
+        "asn:AS9009",
+        "net24:203.0.113",
+        "geo:RU",
+        "fp:fp-a3f8f4a1",
+        "fam:fp-a3f"
+      ],
+      "action": "block",
+      "confidence": 0.93,
+      "reasoning": "This account shows a takeover in progress from unfamiliar access. A burst of failed logins came from a hosting network in Moscow, then a login succeeded on a never-before-seen device, then a password reset was requested, and now a first-time payee has been added from the same network and device. There is no confirmed-attacker watchlist match, but the sequence matches the takeover pattern, and SMS step-up could be defeated by a follow-on SIM swap.",
+      "plan": [
+        "Block the payee addition and freeze all outbound transfers to ACCT-5830217",
+        "Terminate all active sessions for U0291 and invalidate the reset",
+        "Contact the customer through a previously verified channel to confirm and restore access",
+        "Flag device family fp-a3f and net 203.0.113.0/24 for review by the fraud team"
+      ],
+      "evidence": [
+        "Five to six failed logins within about three minutes from AS9009 in Moscow on fp-a3f8f4a1",
+        "Login success followed by new_device event from RU hosting network, unlike the customer's usual access",
+        "Password reset request at 04:47Z from the same device and network (identity change)",
+        "Payee ACCT-5830217 added at 15:14Z from the same device and IP range",
+        "Earlier recalled decisions escalated to block at the password reset",
+        "No watchlist match, so this rests on the account's own sequence"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-03T00:41:32Z login_failed: step_up (There is a burst of four failed logins from a hosting/proxy network in Moscow on a device never seen on this account, while the customer normally logs in from C)",
+        "2026-11-03T00:42:11Z login_failed: step_up (There is a burst of five failed logins from a hosting/proxy network in Moscow on a device never seen on this account, while the customer normally logs in from C)",
+        "2026-11-03T00:42:39Z login_failed: step_up (Six failed logins in about three minutes came from a hosting network in Moscow on a device never seen on this account, while the customer normally logs in from )",
+        "2026-11-03T00:59:17Z login_success: step_up (After six failed attempts, a login finally succeeded from a device never seen on this account, in Russia, on a proxy network, while the customer normally logs i)",
+        "2026-11-03T04:47:13Z password_reset_request: block (This account shows the start of a takeover from unfamiliar access. Six failed logins came from a hosting/proxy network in Moscow, then a login succeeded from a )"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 258,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E00735",
+      "ts": "2026-11-03T15:17:53Z",
+      "user_id": "U0291",
+      "type": "transfer",
+      "route": "txn",
+      "prefilter_score": 0.8,
+      "risk": "high",
+      "signal": "Account U0291 sent a $1.11 test transfer to newly added payee ACCT-5830217 from hosting network AS9009 (Moscow, RU) on device fp-a3f8f4a1, within 48h of a new-device login and identity change, matching the classic test-then-cash-out takeover pattern; hold outbound transfers to this payee and verify the user out-of-band before any larger transfer.",
+      "indicators": [
+        "user:U0291",
+        "payee:ACCT-5830217",
+        "asn:AS9009",
+        "ip:203.0.113.66",
+        "fp:fp-a3f8f4a1",
+        "country:RU"
+      ],
+      "action": "block",
+      "confidence": 0.96,
+      "reasoning": "This account shows a takeover in progress from unfamiliar access. A burst of failed logins came from a hosting network in Moscow, then a login succeeded on a never-seen device, a password reset followed, a new payee was added, and now a $1.11 test transfer has gone to that payee. This is the classic test-then-cash-out pattern, so the account should be frozen rather than challenged with step-up.",
+      "plan": [
+        "Block the transfer to ACCT-5830217 and freeze active sessions on U0291",
+        "Force credential reset and revoke device fp-a3f8f4a1",
+        "Contact the customer through a verified out-of-band channel before restoring access",
+        "Flag payee ACCT-5830217 and ASN AS9009 activity for the fraud team"
+      ],
+      "evidence": [
+        "Four failed logins from AS9009 Moscow on fp-a3f8f4a1, followed by a successful login and a new_device event",
+        "Password reset request from the same device and IP range about four hours later",
+        "New payee ACCT-5830217 added at 15:14Z, then a $1.11 test transfer at 15:17Z",
+        "Hosting network AS9009 in RU, which is not the customer's usual country",
+        "Recalled team context already judged the password reset and payee add as block"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-03T00:42:11Z login_failed: step_up (There is a burst of five failed logins from a hosting/proxy network in Moscow on a device never seen on this account, while the customer normally logs in from C)",
+        "2026-11-03T00:42:39Z login_failed: step_up (Six failed logins in about three minutes came from a hosting network in Moscow on a device never seen on this account, while the customer normally logs in from )",
+        "2026-11-03T00:59:17Z login_success: step_up (After six failed attempts, a login finally succeeded from a device never seen on this account, in Russia, on a proxy network, while the customer normally logs i)",
+        "2026-11-03T04:47:13Z password_reset_request: block (This account shows the start of a takeover from unfamiliar access. Six failed logins came from a hosting/proxy network in Moscow, then a login succeeded from a )",
+        "2026-11-03T15:14:32Z payee_added: block (This account shows a takeover in progress from unfamiliar access. A burst of failed logins came from a hosting network in Moscow, then a login succeeded on a ne)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 257,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E00738",
+      "ts": "2026-11-03T15:27:10Z",
+      "user_id": "U0291",
+      "type": "transfer",
+      "route": "txn",
+      "prefilter_score": 0.8,
+      "risk": "high",
+      "signal": "Account U0291 is sending a $2.64 test transfer to newly added payee ACCT-5830217 from hosting network AS9009 (Moscow, RU) on device fp-a3f8f4a1, within 48h of a new-device login and identity change; this matches the test-then-cash-out takeover pattern, so hold outbound transfers to this payee and verify the user out-of-band before any larger transfer.",
+      "indicators": [
+        "user:U0291",
+        "payee:ACCT-5830217",
+        "asn:AS9009",
+        "fp:fp-a3f8f4a1",
+        "ip:203.0.113.66",
+        "country:RU"
+      ],
+      "action": "block",
+      "confidence": null,
+      "reasoning": "Same activity on an account already blocked by decision E00735.",
+      "plan": [
+        "Keep the account blocked",
+        "Attach this event to the open case"
+      ],
+      "evidence": [],
+      "recalled": [],
+      "context": [],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 0,
+      "pattern_hits": 0,
+      "inherited": true,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E00765",
+      "ts": "2026-11-03T21:59:43Z",
+      "user_id": "U0291",
+      "type": "transfer",
+      "route": "txn",
+      "prefilter_score": 0.8,
+      "risk": "high",
+      "signal": "Account U0291 is attempting a $9,200 transfer to newly added payee ACCT-5830217 (about 157x the typical $58) from hosting network AS9009 in Moscow on device fp-a3f8f4a1, within 48h of a new-device login and identity change after prior $1.11 and $2.64 test transfers to the same payee; this matches the test-then-cash-out takeover pattern, so block or hold this transfer and verify the user out-of-band before releasing funds.",
+      "indicators": [
+        "user:U0291",
+        "payee:ACCT-5830217",
+        "fp:fp-a3f8f4a1",
+        "asn:AS9009",
+        "ip:203.0.113.66",
+        "country:RU"
+      ],
+      "action": "block",
+      "confidence": 0.97,
+      "reasoning": "This account shows a takeover in progress. Failed logins came from a hosting network in Moscow, then a login succeeded on a never-seen device. A password reset followed, then a new payee, two tiny test transfers, and now a $9,200 transfer to that payee, about 157 times the usual amount. Freeze the transfer and the sessions rather than relying on step-up.",
+      "plan": [
+        "Block the $9,200 transfer to ACCT-5830217 and hold any funds in flight",
+        "Terminate all active sessions and freeze the password and credential change",
+        "Contact the customer through a verified out-of-band channel on file",
+        "Flag payee ACCT-5830217, device fp-a3f8f4a1 and ASN AS9009 for the fraud team"
+      ],
+      "evidence": [
+        "Two failed logins, then a success, from AS9009 hosting network in Moscow on new device fp-a3f8f4a1",
+        "Password reset request on 2026-11-03 from the same device and network",
+        "New payee ACCT-5830217 added, then $1.11 and $2.64 test transfers",
+        "Current transfer of $9,200 versus typical $58, from RU hosting network",
+        "Earlier team decisions on this sequence were step_up and then block"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-03T00:42:39Z login_failed: step_up (Six failed logins in about three minutes came from a hosting network in Moscow on a device never seen on this account, while the customer normally logs in from )",
+        "2026-11-03T00:59:17Z login_success: step_up (After six failed attempts, a login finally succeeded from a device never seen on this account, in Russia, on a proxy network, while the customer normally logs i)",
+        "2026-11-03T04:47:13Z password_reset_request: block (This account shows the start of a takeover from unfamiliar access. Six failed logins came from a hosting/proxy network in Moscow, then a login succeeded from a )",
+        "2026-11-03T15:14:32Z payee_added: block (This account shows a takeover in progress from unfamiliar access. A burst of failed logins came from a hosting network in Moscow, then a login succeeded on a ne)",
+        "2026-11-03T15:17:53Z transfer: block (This account shows a takeover in progress from unfamiliar access. A burst of failed logins came from a hosting network in Moscow, then a login succeeded on a ne)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 256,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E00896",
+      "ts": "2026-11-04T21:47:54Z",
+      "user_id": "U0241",
+      "type": "sim_swap_request",
+      "route": "support",
+      "prefilter_score": 0.55,
+      "risk": "medium",
+      "signal": "Account U0241 has a SIM swap request via support from device fp-8084023f on ASN AS1221 (AU), arriving about 770 minutes after a new-device login; no watchlist match or analyst notes, so verify the customer through out-of-band callback before performing the swap.",
+      "indicators": [
+        "user:U0241",
+        "fp:fp-8084023f",
+        "asn:AS1221",
+        "net24:101.178.169"
+      ],
+      "action": "step_up",
+      "confidence": 0.8,
+      "reasoning": "The account shows a new device followed about 13 hours later by a SIM swap request through support, which is an early step of a takeover pattern. However, the device uses the customer's usual Sydney IP, ASN and country, and no failed logins, watchlist match or attacker link exists, so a customer replacing their phone is plausible. Out-of-band verification should happen before the SIM swap is performed.",
+      "plan": [
+        "Hold the replacement SIM until the customer is verified via callback to the number on file",
+        "Use a strong out-of-band check that does not rely on SMS to the current SIM",
+        "Place the account on enhanced monitoring for new payees and transfers for the next 72 hours",
+        "Escalate to block and freeze sessions if verification fails or a new payee appears"
+      ],
+      "evidence": [
+        "SIM swap request via support at 2026-11-04T21:47:54Z from fp-8084023f",
+        "New device fp-8084023f first seen at 08:57 on 2026-11-04, about 770 minutes earlier",
+        "Same IP 101.178.169.59, ASN AS1221, Sydney AU as the prior logins on 11-01 and 11-02",
+        "No failed login burst, hosting/proxy network, or country change",
+        "No watchlist match, analyst notes, or recalled attacker playbook context",
+        "No payee or money movement yet"
+      ],
+      "recalled": [],
+      "context": [],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 0,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E00905",
+      "ts": "2026-11-04T23:31:18Z",
+      "user_id": "U0241",
+      "type": "payee_added",
+      "route": "txn",
+      "prefilter_score": 0.65,
+      "risk": "medium",
+      "signal": "Account U0241 added first-time payee ACCT-5928145 from new device fp-8084023f (ASN AS1221, IP 101.178.169.59, AU) within 24h of a new-device login and an identity change, a common account-takeover precursor; no amount yet and no watchlist match, so verify the customer and hold any transfers to this payee pending review.",
+      "indicators": [
+        "user:U0241",
+        "payee:ACCT-5928145",
+        "fp:fp-8084023f",
+        "asn:AS1221",
+        "net24:101.178.169",
+        "ip:101.178.169.59"
+      ],
+      "action": "step_up",
+      "confidence": 0.8,
+      "reasoning": "The account shows a new device, then a SIM swap request via support, and now a first-time payee, which is the classic takeover sequence. However, the new device uses the same IP, network, city and country the customer has always logged in from, so it looks more like a customer replacing a phone than an outsider. With no link to a known attacker device or payee, this calls for strong out-of-band verification rather than a block.",
+      "plan": [
+        "Require strong re-authentication through a channel not tied to the SIM (e.g. in-app approval on a previously trusted device or call-back to the number on file)",
+        "Hold transfers to payee ACCT-5928145 until the customer is verified",
+        "Hold or delay the pending SIM swap until identity is confirmed",
+        "Escalate to block and freeze sessions if verification fails or a large transfer is attempted"
+      ],
+      "evidence": [
+        "New device fp-8084023f appeared 2026-11-04T08:57Z from the same IP 101.178.169.59, ASN AS1221, Sydney, AU as prior logins",
+        "sim_swap_request via support at 21:47Z on the new device, about 13 hours after the device was added",
+        "First-time payee ACCT-5928145 added at 23:31Z with no amount yet",
+        "No watchlist match and no confirmed attacker device family or payee link",
+        "Earlier recalled decision on the SIM swap was step_up"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-04T21:47:54Z sim_swap_request: step_up (The account shows a new device followed about 13 hours later by a SIM swap request through support, which is an early step of a takeover pattern. However, the d)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 52,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E00911",
+      "ts": "2026-11-05T01:40:59Z",
+      "user_id": "U0241",
+      "type": "transfer",
+      "route": "txn",
+      "prefilter_score": 0.4,
+      "risk": "medium",
+      "signal": "Account U0241 sent a 427.84 transfer to ACCT-5928145, the payee added about 3 hours earlier from new device fp-8084023f (AS1221, AU) within 48h of a new-device login and identity change; no watchlist match, so hold this payee's transfers and verify the customer as previously noted.",
+      "indicators": [
+        "user:U0241",
+        "payee:ACCT-5928145",
+        "fp:fp-8084023f",
+        "asn:AS1221",
+        "net24:101.178.169",
+        "country:AU"
+      ],
+      "action": "step_up",
+      "confidence": 0.8,
+      "reasoning": "The account shows the classic sequence of a new device, a SIM swap request through support, a new payee and now a first transfer to that payee. However, the new device came from the customer's usual country, network (AS1221) and IP in Sydney, so it could be a customer replacing a phone, and there is no link to any confirmed attacker device or payee. The amount is small, so require out-of-band verification rather than blocking.",
+      "plan": [
+        "Hold the transfer to ACCT-5928145 pending strong re-authentication",
+        "Verify the customer through a channel not tied to the SIM (call back on the number on file or in-app verification)",
+        "Confirm whether the SIM swap request and new device were initiated by the customer",
+        "Escalate to block and freeze sessions if verification fails or further payees or larger transfers follow"
+      ],
+      "evidence": [
+        "New device fp-8084023f first seen 2026-11-04T08:57Z, same IP 101.178.169.59, ASN AS1221 and Sydney, AU as prior logins",
+        "SIM swap request via support at 2026-11-04T21:47Z from the new device",
+        "Payee ACCT-5928145 added 2026-11-04T23:31Z, about 3 hours before this 427.84 transfer",
+        "No watchlist match and no confirmed-attacker device or payee link",
+        "Prior team decisions on the SIM swap and payee events were step_up"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-04T21:47:54Z sim_swap_request: step_up (The account shows a new device followed about 13 hours later by a SIM swap request through support, which is an early step of a takeover pattern. However, the d)",
+        "2026-11-04T23:31:18Z payee_added: step_up (The account shows a new device, then a SIM swap request via support, and now a first-time payee, which is the classic takeover sequence. However, the new device)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 103,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01256",
+      "ts": "2026-11-07T17:50:01Z",
+      "user_id": "U0046",
+      "type": "email_change_request",
+      "route": "support",
+      "prefilter_score": 0.45,
+      "risk": "medium",
+      "signal": "Account U0046 has an email change request from device fp-125430c7 at IP 106.51.248.101 (AS24560, Bengaluru, IN) about 725 minutes after a new-device login, a pattern consistent with account takeover; verify the requester out-of-band before changing the email. The watchlist is empty, so no known attacker playbook matches.",
+      "indicators": [
+        "user:U0046",
+        "fp:fp-125430c7",
+        "asn:AS24560",
+        "net24:106.51.248"
+      ],
+      "action": "step_up",
+      "confidence": 0.8,
+      "reasoning": "A new device logged in about 12 hours ago, and it is now asking support to change the account email. However, the new device uses the same Bengaluru IP and network the customer has always used, so this looks like it could be a customer replacing a phone, not a stranger. With no confirmed attacker link, an email change after a new device calls for out-of-band verification, not a block.",
+      "plan": [
+        "Hold the email change until the requester is verified out-of-band",
+        "Send verification to the existing email and phone on file, not to any new contact",
+        "Monitor for new payees or transfers on U0046 after the request",
+        "Escalate to block if a hosting/proxy network, failed login burst, or a new payee follows"
+      ],
+      "evidence": [
+        "Email change requested via support from new device fp-125430c7, about 725 minutes after the new-device login",
+        "New device came from the same IP 106.51.248.101, AS24560, Bengaluru, IN as prior logins on fp-f3308ce5",
+        "No failed login burst, no foreign country, and no hosting/proxy network in the history",
+        "Watchlist empty and no recalled context, so no confirmed attacker device or payee match",
+        "No payee or money movement has occurred yet"
+      ],
+      "recalled": [],
+      "context": [],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 0,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01264",
+      "ts": "2026-11-07T20:01:24Z",
+      "user_id": "U0046",
+      "type": "payee_added",
+      "route": "txn",
+      "prefilter_score": 0.65,
+      "risk": "medium",
+      "signal": "Payee ACCT-2436220 was added to user U0046 from new device fp-125430c7 on AS24560 (Bengaluru, IN), within 24h of a new-device login and an identity change, so verify the payee and session before any transfer to it; the watchlist is empty, so there is no confirmed attacker match.",
+      "indicators": [
+        "user:U0046",
+        "payee:ACCT-2436220",
+        "fp:fp-125430c7",
+        "asn:AS24560",
+        "net24:106.51.248"
+      ],
+      "action": "step_up",
+      "confidence": 0.8,
+      "reasoning": "The account shows a new device, then an email change request, then a new payee, which is the early pattern of a takeover. However, the new device came from the same Bengaluru IP and network the customer has always used, with no failed logins or foreign or hosting network, and nothing matches a confirmed attacker. This looks like a customer replacing a phone, so strong out-of-band verification is warranted rather than a block.",
+      "plan": [
+        "Require strong re-authentication before the payee ACCT-2436220 can receive any transfer",
+        "Verify the email change and the new payee through a previously registered channel, not the new email",
+        "Hold or delay first transfers to the new payee until verified",
+        "Escalate to block if verification fails or a SIM swap or large transfer follows"
+      ],
+      "evidence": [
+        "Payee ACCT-2436220 added from new device fp-125430c7 at 2026-11-07T20:01:24Z",
+        "New device login at 05:44 and email_change_request at 17:50 on the same day",
+        "Same IP 106.51.248.101, ASN AS24560, Bengaluru IN as prior logins from fp-f3308ce5",
+        "Watchlist empty: no confirmed attacker device, family or payee match",
+        "No failed login burst or hosting/proxy network; no amount moved yet",
+        "Recalled context: earlier email_change_request was handled with step_up for the same reasons"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-07T17:50:01Z email_change_request: step_up (A new device logged in about 12 hours ago, and it is now asking support to change the account email. However, the new device uses the same Bengaluru IP and netw)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 53,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01395",
+      "ts": "2026-11-08T19:34:36Z",
+      "user_id": "U0156",
+      "type": "sim_swap_request",
+      "route": "support",
+      "prefilter_score": 0.55,
+      "risk": "medium",
+      "signal": "Account U0156 has a support-channel SIM swap request from fp-fb0a2632 (IP 73.158.78.251, AS7922, US) 378 minutes after a new-device login, a sequence that matches account-takeover patterns; no watchlist match, so verify the requester out-of-band before any SIM change.",
+      "indicators": [
+        "user:U0156",
+        "fp:fp-fb0a2632",
+        "asn:AS7922",
+        "net24:73.158.78"
+      ],
+      "action": "step_up",
+      "confidence": 0.8,
+      "reasoning": "The account added a new device and about six hours later asked support for a SIM swap. However, the device used the customer's usual IP, ISP and city in New York, so it looks more like a phone replacement than a takeover from unfamiliar access. There is no link to any known attacker playbook, so the SIM change should be held until the customer is verified through a channel that does not depend on the phone number.",
+      "plan": [
+        "Hold the SIM swap until the requester is verified out-of-band (e.g., call-back to the number on file or in-app approval from the established device fp-e5212f05).",
+        "Do not use SMS as the verification method.",
+        "Monitor the account for new payees, failed logins, or email changes over the next 24 hours.",
+        "Escalate to block if verification fails or a new payee appears right after the SIM change."
+      ],
+      "evidence": [
+        "SIM swap request via support at 2026-11-08T19:34Z, 378 minutes after new device fp-fb0a2632 logged in",
+        "New device came from the same IP 73.158.78.251, ASN AS7922, New York, US as prior normal logins",
+        "Prior trusted device fp-e5212f05 used the same IP on 2026-11-01 and 2026-11-08",
+        "No failed-login burst, no hosting or proxy network, no new payee or money movement",
+        "No recalled context or watchlist match tying the fingerprint or network to an attacker playbook"
+      ],
+      "recalled": [],
+      "context": [],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 0,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01423",
+      "ts": "2026-11-08T23:56:16Z",
+      "user_id": "U0046",
+      "type": "transfer",
+      "route": "txn",
+      "prefilter_score": 0.4,
+      "risk": "medium",
+      "signal": "Account U0046 sent a 201.08 transfer to recently added payee ACCT-2436220 from new device fp-125430c7 on AS24560 (Bengaluru, IN), within 48h of a new-device login and identity change; no watchlist match, so verify the payee and session before further transfers to it.",
+      "indicators": [
+        "user:U0046",
+        "payee:ACCT-2436220",
+        "fp:fp-125430c7",
+        "asn:AS24560",
+        "net24:106.51.248",
+        "country:IN"
+      ],
+      "action": "step_up",
+      "confidence": 0.8,
+      "reasoning": "The account shows the classic sequence of a new device, then an email change, then a new payee, and now a first transfer to that payee. However, the new device comes from the same Bengaluru IP, network and country the customer has used all week, so this looks like a customer replacing a phone rather than a foreign or hosted attacker. There is no link to any confirmed attacker device or payee, so strong verification is warranted rather than a block.",
+      "plan": [
+        "Require out-of-band re-authentication (not SMS alone) before releasing the transfer",
+        "Confirm with the customer that they added ACCT-2436220 and requested the email change",
+        "Hold further transfers to this payee until verified",
+        "Watch for failed logins, a SIM swap or larger transfers from fp-125430c7"
+      ],
+      "evidence": [
+        "New device fp-125430c7 first seen 2026-11-07 on the same IP 106.51.248.101 and AS24560 in Bengaluru, IN as prior logins",
+        "Email change request via support about 12 hours after the new device login",
+        "Payee ACCT-2436220 added 2026-11-07T20:01Z, and the 201.08 transfer to it came within 48h",
+        "No watchlist match on payee, device, or ASN",
+        "Prior team decisions on the email change and payee add were both step_up"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-07T17:50:01Z email_change_request: step_up (A new device logged in about 12 hours ago, and it is now asking support to change the account email. However, the new device uses the same Bengaluru IP and netw)",
+        "2026-11-07T20:01:24Z payee_added: step_up (The account shows a new device, then an email change request, then a new payee, which is the early pattern of a takeover. However, the new device came from the )"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 104,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01463",
+      "ts": "2026-11-09T05:30:37Z",
+      "user_id": "U0156",
+      "type": "payee_added",
+      "route": "txn",
+      "prefilter_score": 0.65,
+      "risk": "medium",
+      "signal": "Account U0156 added first-time payee ACCT-0392025 within 24h of a new-device login (fp-fb0a2632) and an identity change, a classic takeover sequence; no watchlist match, so verify the user out-of-band before the payee is used for any outbound transfer.",
+      "indicators": [
+        "user:U0156",
+        "payee:ACCT-0392025",
+        "fp:fp-fb0a2632",
+        "asn:AS7922",
+        "net24:73.158.78"
+      ],
+      "action": "step_up",
+      "confidence": 0.8,
+      "reasoning": "The account shows a new device, then a SIM swap request, then a first-time payee within about a day, which is the classic takeover order. But everything came from the customer's usual New York IP, ISP and country, the old trusted device was also used afterward, and nothing links to a known attacker. This looks like it could be a customer replacing a phone, so strong out-of-band verification is warranted rather than a block.",
+      "plan": [
+        "Require strong re-authentication via a channel not dependent on the SIM (e.g., app push on the long-standing device or call-back to number on file) before the payee is activated",
+        "Hold or limit outbound transfers to the new payee ACCT-0392025 until verified",
+        "Confirm with the customer whether the SIM swap and new device were theirs",
+        "Escalate to block and freeze sessions if verification fails or large transfers follow"
+      ],
+      "evidence": [
+        "payee_added ACCT-0392025 at 2026-11-09T05:30:37Z, first-time payee",
+        "New device fp-fb0a2632 on 2026-11-08 followed by sim_swap_request about six hours later",
+        "All events from 73.158.78.251, AS7922, New York, which is the customer's usual network and location",
+        "Original device fp-e5212f05 logged in again at 05:16 on 11-09, consistent with the real customer",
+        "No watchlist or confirmed-attacker match for the device, payee or network",
+        "Recalled context: prior sim_swap_request on this account was stepped up because of the usual IP, ISP and city"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-08T19:34:36Z sim_swap_request: step_up (The account added a new device and about six hours later asked support for a SIM swap. However, the device used the customer's usual IP, ISP and city in New Yor)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 52,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01514",
+      "ts": "2026-11-09T17:33:15Z",
+      "user_id": "U0241",
+      "type": "transfer",
+      "route": "txn",
+      "prefilter_score": 0.45,
+      "risk": "high",
+      "signal": "Account U0241 is sending a $1,400.45 transfer, about 6x its typical $222, to payee ACCT-6160669, which was added within 48h, from device fp-08191ecb on IP 101.178.169.59 (AS1221, AU). This matches the earlier takeover pattern on this account (new payee, large transfer, same IP and ASN) and no watchlist entry matches, so hold the transfer and verify the customer before release.",
+      "indicators": [
+        "user:U0241",
+        "payee:ACCT-6160669",
+        "fp:fp-08191ecb",
+        "asn:AS1221",
+        "net24:101.178.169"
+      ],
+      "action": "step_up",
+      "confidence": 0.72,
+      "reasoning": "The account shows an earlier SIM swap request, a new payee and a small test transfer, and now a new payee with a transfer about 6x the usual amount. However, everything is in the customer's usual country (AU, Sydney) and on the same ISP, and there is no hosting or proxy network, no burst of failed logins, and no link to a confirmed attacker device or payee, so this does not clearly meet the bar for a block. Hold the transfer and verify the customer out-of-band, not by SMS, since the SIM swap may have compromised that channel.",
+      "plan": [
+        "Hold the $1,400.45 transfer to ACCT-6160669 pending strong re-authentication",
+        "Verify via out-of-band channel (app push or call to number on file), not SMS, because of the earlier SIM swap request",
+        "Ask the customer to confirm the SIM swap, the payees ACCT-5928145 and ACCT-6160669, and device fp-08191ecb",
+        "Escalate to block and freeze sessions if verification fails or the customer denies these actions"
+      ],
+      "evidence": [
+        "Transfer of $1,400.45 is about 6x the typical $222 and goes to ACCT-6160669, added about 5 minutes earlier",
+        "SIM swap request on 2026-11-04 via support from IP 101.178.169.59, followed by new payee ACCT-5928145 and a test transfer",
+        "Same IP 101.178.169.59 and ASN AS1221 were used in the earlier SIM swap and payee sequence",
+        "Device fp-08191ecb has been seen since 2026-11-06 with normal bill payments, so it is not brand new",
+        "All activity is from AU/Sydney on AS1221, the customer's usual country and network type, with no failed login burst",
+        "No watchlist or confirmed attacker playbook match for device, payee or network"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-04T21:47:54Z sim_swap_request: step_up (The account shows a new device followed about 13 hours later by a SIM swap request through support, which is an early step of a takeover pattern. However, the d)",
+        "2026-11-04T23:31:18Z payee_added: step_up (The account shows a new device, then a SIM swap request via support, and now a first-time payee, which is the classic takeover sequence. However, the new device)",
+        "2026-11-05T01:40:59Z transfer: step_up (The account shows the classic sequence of a new device, a SIM swap request through support, a new payee and now a first transfer to that payee. However, the new)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 153,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01603",
+      "ts": "2026-11-10T06:56:22Z",
+      "user_id": "U0156",
+      "type": "transfer",
+      "route": "txn",
+      "prefilter_score": 0.4,
+      "risk": "medium",
+      "signal": "Account U0156 sent a $739.66 transfer to recently added payee ACCT-0392025 within 48h of a new-device login (fp-fb0a2632) and an identity change, the same payee and device flagged in the 2026-11-09 note, so hold the transfer and verify the user out-of-band before release; no watchlist match yet.",
+      "indicators": [
+        "user:U0156",
+        "payee:ACCT-0392025",
+        "fp:fp-fb0a2632",
+        "asn:AS7922",
+        "net24:73.158.78"
+      ],
+      "action": "step_up",
+      "confidence": 0.8,
+      "reasoning": "The account shows the classic takeover order: a new device, then a SIM swap request, then a new payee, and now a transfer to that payee. However, everything came from the customer's usual New York IP, ISP and country, and there is no confirmed attacker device or payee link, so this looks like it could be a customer replacing a phone. The transfer should be held until the customer is verified through a channel other than SMS.",
+      "plan": [
+        "Hold the $739.66 transfer to ACCT-0392025 pending verification",
+        "Require strong out-of-band verification (call-back or in-app biometric), not SMS, since a SIM swap was requested",
+        "Confirm with the customer whether they requested the SIM swap and added the new payee",
+        "Escalate to block and freeze sessions if verification fails or the device/payee appears in a confirmed playbook"
+      ],
+      "evidence": [
+        "New device fp-fb0a2632 logged in 2026-11-08 from the usual IP 73.158.78.251, AS7922, New York",
+        "SIM swap request 2026-11-08T19:34Z from the new device, about six hours after it appeared",
+        "First-time payee ACCT-0392025 added 2026-11-09 from the new device",
+        "Current transfer of $739.66 to that payee, with the same network and country as the customer's baseline",
+        "No confirmed attacker playbook match for the device, payee or ASN; prior team notes also concluded step_up"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-08T19:34:36Z sim_swap_request: step_up (The account added a new device and about six hours later asked support for a SIM swap. However, the device used the customer's usual IP, ISP and city in New Yor)",
+        "2026-11-09T05:30:37Z payee_added: step_up (The account shows a new device, then a SIM swap request, then a first-time payee within about a day, which is the classic takeover order. But everything came fr)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 103,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01690",
+      "ts": "2026-11-11T04:56:54Z",
+      "user_id": "U0021",
+      "type": "login_success",
+      "route": "device",
+      "prefilter_score": 0.5,
+      "risk": "low",
+      "signal": "User U0021 logged in successfully from a new device fp-a3f74922 in Mumbai, which appears to be routine user travel or setup without watchlist indicators.",
+      "indicators": [
+        "user:U0021",
+        "fp:fp-a3f74922",
+        "asn:AS9829"
+      ],
+      "action": "allow",
+      "confidence": null,
+      "reasoning": "",
+      "plan": [],
+      "evidence": [],
+      "recalled": [],
+      "context": [],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 0,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01702",
+      "ts": "2026-11-11T08:36:12Z",
+      "user_id": "U0021",
+      "type": "sim_swap_request",
+      "route": "support",
+      "prefilter_score": 0.55,
+      "risk": "medium",
+      "signal": "Account U0021 has a SIM swap request on the support channel from device fp-a3f74922 at IP 117.99.69.72 (AS9829, Mumbai, IN), 219 minutes after a new-device login; the watchlist is empty, so no known attacker playbook matches, but the identity change following a new-device login warrants verification before any swap is processed.",
+      "indicators": [
+        "user:U0021",
+        "fp:fp-a3f74922",
+        "net24:117.99.69",
+        "asn:AS9829",
+        "country:IN"
+      ],
+      "action": "step_up",
+      "confidence": 0.8,
+      "reasoning": "A new device logged in about 219 minutes before a SIM swap request on the support channel, which fits the early stage of a takeover. However, the device is in the customer's usual country (India) on a normal consumer ISP network, there was only one failed login, and no known attacker playbook matches, so this could be a customer replacing a phone. Strong out-of-band verification is needed before any SIM swap is processed.",
+      "plan": [
+        "Hold the SIM swap request until the customer is verified out-of-band",
+        "Verify through a channel not tied to the phone number, such as the banking app on the known device or a callback to the number on file",
+        "Restrict new payees and high-value transfers for 24 hours after any identity change",
+        "Escalate to block and freeze sessions if verification fails or a new payee or transfer follows"
+      ],
+      "evidence": [
+        "SIM swap request via support from fp-a3f74922 at 2026-11-11T08:36:12Z",
+        "New device event at 04:56:58Z, with one failed login at 04:52:21Z then a successful login",
+        "Device, IP and ASN are all new, but the country is IN as usual (previous logins from Delhi, now Mumbai)",
+        "Prior history uses only fp-eaefc4d2 on AS55836",
+        "Watchlist and recalled context are empty, so there is no confirmed attacker link",
+        "No payee or money movement yet"
+      ],
+      "recalled": [],
+      "context": [],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 0,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01712",
+      "ts": "2026-11-11T10:44:50Z",
+      "user_id": "U0021",
+      "type": "payee_added",
+      "route": "txn",
+      "prefilter_score": 0.95,
+      "risk": "medium",
+      "signal": "Account U0021 added payee ACCT-5830217 within 24h of a new-device login and an identity change, and the same payee is already used by 2 other accounts; the watchlist is empty, so there is no confirmed attacker match, but this warrants review before any transfer to this payee.",
+      "indicators": [
+        "user:U0021",
+        "payee:ACCT-5830217",
+        "fp:fp-a3f74922",
+        "asn:AS9829",
+        "net24:117.99.69"
+      ],
+      "action": "step_up",
+      "confidence": 0.72,
+      "reasoning": "The account shows a new device, a SIM swap request and now a new payee that two other accounts also use, which is a worrying sequence. But the new device is in the customer's usual country (India) on an ordinary ISP, and there is no confirmed attacker link since the watchlist is empty. That makes this a likely phone replacement or an early-stage takeover that needs out-of-band verification, not an automatic block.",
+      "plan": [
+        "Hold the payee ACCT-5830217 and any transfers to it until verified",
+        "Require strong re-authentication via a channel not tied to the SIM (e.g. in-app biometric or call-back to the number on file)",
+        "Pause the pending SIM swap until the customer confirms it",
+        "Add the payee and device family fp-a3f to the watchlist for review, and escalate to block if verification fails or other accounts show cash-outs"
+      ],
+      "evidence": [
+        "New device fp-a3f74922 appeared on 2026-11-11 after a failed login at 04:52 and success at 04:56",
+        "SIM swap request from the same device at 08:36, about 219 minutes later",
+        "Payee ACCT-5830217 added at 10:44 and already used by 2 other accounts",
+        "Watchlist is empty, so no confirmed attacker match",
+        "New device is in the usual country (IN) but the city (Mumbai) and ASN (AS9829) differ from the usual Delhi/AS55836",
+        "Prior history shows only small transfers from the known device fp-eaefc4d2"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-11T08:36:12Z sim_swap_request: step_up (A new device logged in about 219 minutes before a SIM swap request on the support channel, which fits the early stage of a takeover. However, the device is in t)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 52,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01713",
+      "ts": "2026-11-11T10:49:44Z",
+      "user_id": "U0021",
+      "type": "transfer",
+      "route": "txn",
+      "prefilter_score": 0.9,
+      "risk": "high",
+      "signal": "Account U0021 sent a $2.77 test transfer to newly added payee ACCT-5830217 from device fp-a3f74922 (family fp-a3f) shortly after a new-device login and identity change, and the payee is linked to 3 accounts; the watchlist is empty so no confirmed playbook match, but the pattern is consistent with account takeover test-then-cash-out and should be held for review.",
+      "indicators": [
+        "user:U0021",
+        "payee:ACCT-5830217",
+        "fp:fp-a3f74922",
+        "fp:fp-a3f",
+        "asn:AS9829",
+        "net24:117.99.69"
+      ],
+      "action": "step_up",
+      "confidence": 0.8,
+      "reasoning": "The account shows the classic takeover sequence: a new device, a SIM swap request, a new payee and a small test transfer. However, the device is in the customer's usual country (India) on a normal consumer ISP, and nothing links it to a confirmed attacker playbook, so this could be a customer replacing a phone. Strong out-of-band verification is the right response rather than a full block, and the transfer should be held until then.",
+      "plan": [
+        "Hold the $2.77 transfer and any further payments to ACCT-5830217 pending verification",
+        "Require strong re-authentication through a channel not tied to the SIM, such as a call-back to the number on file or in-branch/ID verification",
+        "Review the SIM swap request and the 3 other accounts linked to payee ACCT-5830217",
+        "Escalate to block and freeze sessions if verification fails or a large transfer is attempted"
+      ],
+      "evidence": [
+        "Failed login then success from new device fp-a3f74922 on 2026-11-11, with a new_device event",
+        "SIM swap request at 08:36Z from the same device and IP, about 219 minutes after the new-device login",
+        "Payee ACCT-5830217 added at 10:44Z, followed by a $2.77 test transfer at 10:49Z",
+        "Payee is linked to 3 accounts, which is a mule-like pattern",
+        "Watchlist is empty, so there is no confirmed playbook match for the device, family fp-a3f, or payee",
+        "Same country (IN) as prior activity with a consumer ASN, so not clearly unfamiliar access",
+        "Recalled team context rated the earlier SIM swap and payee-add events as step_up"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-11T08:36:12Z sim_swap_request: step_up (A new device logged in about 219 minutes before a SIM swap request on the support channel, which fits the early stage of a takeover. However, the device is in t)",
+        "2026-11-11T10:44:50Z payee_added: step_up (The account shows a new device, a SIM swap request and now a new payee that two other accounts also use, which is a worrying sequence. But the new device is in )"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 103,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01714",
+      "ts": "2026-11-11T11:07:12Z",
+      "user_id": "U0021",
+      "type": "transfer",
+      "route": "txn",
+      "prefilter_score": 0.9,
+      "risk": "high",
+      "signal": "Account U0021 sent a $2.53 test transfer to recently added payee ACCT-5830217 from device fp-a3f74922 within 48h of a new-device login and identity change, and the payee is linked to 3 accounts; hold the transfer and review for test-then-cash-out takeover, though the watchlist is empty so no confirmed playbook match.",
+      "indicators": [
+        "user:U0021",
+        "payee:ACCT-5830217",
+        "fp:fp-a3f74922",
+        "fp-family:fp-a3f",
+        "asn:AS9829",
+        "ip:117.99.69.72"
+      ],
+      "action": "step_up",
+      "confidence": 0.8,
+      "reasoning": "The account shows the classic takeover sequence: a failed login then a new device, a SIM swap request, a new payee shared with two other accounts, and now a second small test transfer. However, the new device is in the customer's usual country (India) on a domestic ISP, with no hosting or proxy network, and nothing links it to a confirmed attacker playbook, so this fits a customer replacing a phone and calls for step-up rather than a block. Because a SIM swap is pending, SMS cannot be trusted, so verification must go through a channel other than SMS.",
+      "plan": [
+        "Hold the $2.53 transfer pending strong out-of-band re-authentication that does not use SMS",
+        "Verify the SIM swap request and the new device with the customer through a previously registered channel",
+        "Keep the payee ACCT-5830217 restricted and review the other two accounts linked to it",
+        "Escalate to block and freeze sessions if verification fails or a larger transfer follows"
+      ],
+      "evidence": [
+        "Failed login at 04:52 followed by success and new_device at 04:56 from fp-a3f74922, IP 117.99.69.72, Mumbai",
+        "sim_swap_request at 08:36 from the same new device",
+        "Payee ACCT-5830217 added at 10:44, linked to 3 accounts",
+        "Test transfers of $2.77 and now $2.53 to the new payee",
+        "Country (IN) and ASN type match the customer's usual access, and the watchlist is empty so there is no confirmed playbook match",
+        "Prior team decisions on the same sequence were step_up"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-11T08:36:12Z sim_swap_request: step_up (A new device logged in about 219 minutes before a SIM swap request on the support channel, which fits the early stage of a takeover. However, the device is in t)",
+        "2026-11-11T10:44:50Z payee_added: step_up (The account shows a new device, a SIM swap request and now a new payee that two other accounts also use, which is a worrying sequence. But the new device is in )",
+        "2026-11-11T10:49:44Z transfer: step_up (The account shows the classic takeover sequence: a new device, a SIM swap request, a new payee and a small test transfer. However, the device is in the customer)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 153,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01746",
+      "ts": "2026-11-11T16:25:54Z",
+      "user_id": "U0021",
+      "type": "transfer",
+      "route": "txn",
+      "prefilter_score": 0.9,
+      "risk": "high",
+      "signal": "Account U0021 is sending a $9,100 cash-out transfer (about 89x its typical $102) to recently added payee ACCT-5830217, which follows prior $2.77 and $2.53 test transfers from device fp-a3f74922 within 48h of a new-device login and identity change; the payee is linked to 3 accounts, so hold the transfer and review for account takeover, though the watchlist is empty so no confirmed playbook match.",
+      "indicators": [
+        "user:U0021",
+        "payee:ACCT-5830217",
+        "fp:fp-a3f74922",
+        "asn:AS9829",
+        "net24:117.99.69",
+        "amount:9100.0"
+      ],
+      "action": "step_up",
+      "confidence": 0.72,
+      "reasoning": "The account shows the classic takeover sequence: a failed login, then a new device, a SIM swap request, a new payee shared with other accounts, two small test transfers, and now a $9,100 transfer (about 89x normal). However, the device comes from India, the customer's usual country, on a normal consumer ISP rather than a hosting or proxy network, and nothing links it to a confirmed attacker playbook. Under the rules this is step-up with out-of-band verification rather than a block, and the large transfer must be held until the customer is verified.",
+      "plan": [
+        "Hold the $9,100 transfer pending strong re-authentication",
+        "Verify with the customer through a channel not tied to the pending SIM swap, such as a call to the number on file or in-app verification",
+        "Freeze the SIM swap request and review the new payee ACCT-5830217 and its links to 3 accounts",
+        "Escalate to block and freeze sessions if verification fails or the customer denies the activity"
+      ],
+      "evidence": [
+        "Failed login then new device fp-a3f74922 at 04:52-04:56Z on 2026-11-11 from Mumbai, IN",
+        "SIM swap request on support channel from the same device at 08:36Z",
+        "New payee ACCT-5830217 added at 10:44Z, followed by test transfers of $2.77 and $2.53",
+        "Current transfer of $9,100 is about 89x the typical $102",
+        "Payee is linked to 3 accounts",
+        "Watchlist is empty, so no confirmed attacker playbook match",
+        "Country is IN, consistent with prior login from Delhi, IN, and the network is a consumer ISP rather than hosting or proxy"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-11T08:36:12Z sim_swap_request: step_up (A new device logged in about 219 minutes before a SIM swap request on the support channel, which fits the early stage of a takeover. However, the device is in t)",
+        "2026-11-11T10:44:50Z payee_added: step_up (The account shows a new device, a SIM swap request and now a new payee that two other accounts also use, which is a worrying sequence. But the new device is in )",
+        "2026-11-11T10:49:44Z transfer: step_up (The account shows the classic takeover sequence: a new device, a SIM swap request, a new payee and a small test transfer. However, the device is in the customer)",
+        "2026-11-11T11:07:12Z transfer: step_up (The account shows the classic takeover sequence: a failed login then a new device, a SIM swap request, a new payee shared with two other accounts, and now a sec)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 203,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01764",
+      "ts": "2026-11-11T20:14:10Z",
+      "user_id": "U0033",
+      "type": "login_failed",
+      "route": "login",
+      "prefilter_score": 0.5,
+      "risk": "medium",
+      "signal": "Account U0033 experienced multiple failed login attempts from a hosting/proxy network ASN AS14061.",
+      "indicators": [
+        "user:U0033",
+        "net24:198.51.100",
+        "asn:AS14061",
+        "fp:fp-7d212cba"
+      ],
+      "action": "step_up",
+      "confidence": 0.7,
+      "reasoning": "Three failed logins in under a minute came from a hosting network in Bucharest, Romania, using a device this customer has never used. The customer normally logs in from San Francisco on familiar devices, so this looks like password guessing. Nothing has succeeded yet and no identity change or money movement has followed, and no known attacker link is recalled, so this is not a block yet. Strong re-authentication is needed if a login succeeds.",
+      "plan": [
+        "Require strong re-authentication for any successful login from this device or network",
+        "Flag fp-7d212cba and the 198.51.100.0/24 range for watching on this account",
+        "Watch for a password reset, SIM swap, email change, or new payee next",
+        "Escalate to block if an identity change follows from this device"
+      ],
+      "evidence": [
+        "3 failed logins (wrong password) from 198.51.100.14 within about 40 seconds",
+        "ASN AS14061 is a hosting/proxy network",
+        "Country RO/Bucharest versus the customer's usual US/San Francisco",
+        "Device fp-7d212cba never appeared in the account's history",
+        "No recalled team context linking the device, IP, or ASN to a confirmed attacker playbook",
+        "No successful login, identity change, payee, or transfer yet"
+      ],
+      "recalled": [],
+      "context": [],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 0,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01765",
+      "ts": "2026-11-11T20:14:29Z",
+      "user_id": "U0033",
+      "type": "login_failed",
+      "route": "login",
+      "prefilter_score": 0.5,
+      "risk": "medium",
+      "signal": "Account U0033 experienced a failed login attempt from hosting/proxy network ASN AS14061 with device fp-7d212cba.",
+      "indicators": [
+        "user:U0033",
+        "asn:AS14061",
+        "fp:fp-7d212cba"
+      ],
+      "action": "step_up",
+      "confidence": 0.72,
+      "reasoning": "Four wrong-password attempts in about a minute came from a hosting network in Bucharest, Romania, on a device this customer has never used. The customer normally logs in from San Francisco on home networks. No login has succeeded and there is no identity change or money movement, and no link to a confirmed attacker playbook, so this looks like credential stuffing in progress, not a confirmed takeover. Requiring strong re-authentication on any next success, with tighter monitoring, is the proportionate response.",
+      "plan": [
+        "Require strong out-of-band step-up for any successful login from this device, ASN or country",
+        "Temporarily rate-limit or challenge further attempts from fp-7d212cba and AS14061",
+        "Flag the account for heightened watch on password reset, SIM swap, email change and new payees",
+        "Check fp family 7d2 and IP 198.51.100.14 against known attacker playbooks"
+      ],
+      "evidence": [
+        "4 login_failed events 20:13:29-20:14:29Z from 198.51.100.14 (wrong password)",
+        "ASN AS14061 is a hosting/proxy network",
+        "Country RO/Bucharest versus the customer's usual US/San Francisco",
+        "Device fp-7d212cba never seen on this account (usual: fp-72723b9c, fp-d1a4c01e)",
+        "Recalled context: prior step_up decision on the same burst",
+        "No successful login, identity change, payee or transfer yet"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-11T20:14:10Z login_failed: step_up (Three failed logins in under a minute came from a hosting network in Bucharest, Romania, using a device this customer has never used. The customer normally logs)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 51,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01768",
+      "ts": "2026-11-11T20:14:53Z",
+      "user_id": "U0033",
+      "type": "login_failed",
+      "route": "login",
+      "prefilter_score": 0.95,
+      "risk": "medium",
+      "signal": "Account U0033 experienced continued failed login attempts from hosting/proxy network ASN AS14061 using device fp-7d212cba.",
+      "indicators": [
+        "user:U0033",
+        "ip:198.51.100.14",
+        "asn:AS14061",
+        "fp:fp-7d212cba"
+      ],
+      "action": "step_up",
+      "confidence": 0.8,
+      "reasoning": "A burst of five wrong-password attempts in about 90 seconds came from a hosting network in Bucharest, Romania, using a device this San Francisco customer has never used. This looks like credential stuffing, the first stage of a takeover, but no login has succeeded and no identity change or money movement has followed. There is also no link to a confirmed attacker playbook, so strong re-authentication is warranted rather than a block.",
+      "plan": [
+        "Require strong out-of-band re-authentication before any successful login from this device or network",
+        "Temporarily rate-limit or lock logins from ASN AS14061 and fp-7d212cba for this account",
+        "Flag the account for heightened monitoring of password resets, SIM swaps, email changes, and new payees",
+        "Notify the customer of the failed login attempts and recommend a password change"
+      ],
+      "evidence": [
+        "5 login_failed events between 20:13:29Z and 20:14:53Z from IP 198.51.100.14 (wrong password)",
+        "ASN AS14061 is a hosting/proxy network in Bucharest, RO; customer's history is entirely US/San Francisco on AS701 and AS7018",
+        "Device fp-7d212cba never appears in the customer's history (usual devices: fp-72723b9c, fp-d1a4c01e)",
+        "No successful login, identity change, payee, or transfer yet",
+        "Recalled team context: earlier events in this burst were also handled as step_up"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-11T20:14:10Z login_failed: step_up (Three failed logins in under a minute came from a hosting network in Bucharest, Romania, using a device this customer has never used. The customer normally logs)",
+        "2026-11-11T20:14:29Z login_failed: step_up (Four wrong-password attempts in about a minute came from a hosting network in Bucharest, Romania, on a device this customer has never used. The customer normall)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 102,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01769",
+      "ts": "2026-11-11T20:15:11Z",
+      "user_id": "U0033",
+      "type": "login_failed",
+      "route": "login",
+      "prefilter_score": 0.95,
+      "risk": "medium",
+      "signal": "Account U0033 experienced repeated failed login attempts from a hosting/proxy network ASN AS14061 using device fp-7d212cba.",
+      "indicators": [
+        "user:U0033",
+        "asn:AS14061",
+        "fp:fp-7d212cba"
+      ],
+      "action": "step_up",
+      "confidence": 0.8,
+      "reasoning": "A burst of six wrong-password attempts in under two minutes came from a hosting network in Bucharest, Romania, on a device this San Francisco customer has never used. This looks like credential stuffing, but no login has succeeded and no identity change or money movement has followed, and nothing links the device or network to a confirmed attacker playbook. Requiring strong re-authentication and tightening protections is proportionate, and the account should be watched closely for the next stages.",
+      "plan": [
+        "Require strong re-authentication for any login on this account from a new device or network",
+        "Temporarily rate-limit or lock further login attempts from AS14061 and fp-7d212cba",
+        "Flag the account so any support reset, SIM swap, email change or new payee triggers an immediate block",
+        "Check fp-7d212cba and IP 198.51.100.14 against other accounts for stuffing patterns"
+      ],
+      "evidence": [
+        "Six login_failed events (wrong password) from 198.51.100.14 between 20:13:29Z and 20:15:11Z",
+        "ASN AS14061 is a hosting/proxy network, in Bucharest, RO",
+        "Device fp-7d212cba has never been seen on this account",
+        "Customer's history is in San Francisco, US on residential/ISP ASNs (AS701, AS7018)",
+        "No successful login, identity change, payee or transfer yet",
+        "Recalled team context shows prior step_up decisions for the same pattern"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-11T20:14:10Z login_failed: step_up (Three failed logins in under a minute came from a hosting network in Bucharest, Romania, using a device this customer has never used. The customer normally logs)",
+        "2026-11-11T20:14:29Z login_failed: step_up (Four wrong-password attempts in about a minute came from a hosting network in Bucharest, Romania, on a device this customer has never used. The customer normall)",
+        "2026-11-11T20:14:53Z login_failed: step_up (A burst of five wrong-password attempts in about 90 seconds came from a hosting network in Bucharest, Romania, using a device this San Francisco customer has ne)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 153,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01771",
+      "ts": "2026-11-11T20:15:48Z",
+      "user_id": "U0033",
+      "type": "login_failed",
+      "route": "login",
+      "prefilter_score": 0.95,
+      "risk": "medium",
+      "signal": "Account U0033 experienced continued failed login attempts from a hosting/proxy network ASN AS14061 using device fp-7d212cba.",
+      "indicators": [
+        "user:U0033",
+        "asn:AS14061",
+        "fp:fp-7d212cba",
+        "net24:198.51.100"
+      ],
+      "action": "step_up",
+      "confidence": 0.8,
+      "reasoning": "A seventh wrong-password attempt has come from a hosting network in Bucharest, Romania, on a device this San Francisco customer has never used. This looks like password guessing, but there is no successful login, identity change, or money movement yet, and no link to a confirmed attacker playbook. Requiring strong re-authentication and protecting the account is appropriate without a full block.",
+      "plan": [
+        "Require strong out-of-band re-authentication before any login from this device succeeds",
+        "Rate-limit or temporarily challenge further attempts from AS14061 and 198.51.100.0/24",
+        "Flag the account so any password reset, SIM swap, email change, or new payee triggers an immediate block",
+        "Notify the customer to confirm they are not traveling and to change their password if unsure"
+      ],
+      "evidence": [
+        "7 failed logins between 20:13:29Z and 20:15:48Z from 198.51.100.14",
+        "Hosting/proxy ASN AS14061 in Bucharest, RO, while the customer's history is in San Francisco, US",
+        "Device fp-7d212cba has never been seen on this account",
+        "No successful login, identity change, payee, or transfer from the new device",
+        "Recalled team context shows prior step_up decisions on the same burst"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-11T20:14:10Z login_failed: step_up (Three failed logins in under a minute came from a hosting network in Bucharest, Romania, using a device this customer has never used. The customer normally logs)",
+        "2026-11-11T20:14:29Z login_failed: step_up (Four wrong-password attempts in about a minute came from a hosting network in Bucharest, Romania, on a device this customer has never used. The customer normall)",
+        "2026-11-11T20:14:53Z login_failed: step_up (A burst of five wrong-password attempts in about 90 seconds came from a hosting network in Bucharest, Romania, using a device this San Francisco customer has ne)",
+        "2026-11-11T20:15:11Z login_failed: step_up (A burst of six wrong-password attempts in under two minutes came from a hosting network in Bucharest, Romania, on a device this San Francisco customer has never)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 205,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01772",
+      "ts": "2026-11-11T20:21:59Z",
+      "user_id": "U0033",
+      "type": "login_success",
+      "route": "device",
+      "prefilter_score": 0.85,
+      "risk": "medium",
+      "signal": "User U0033 logged in from a new device fp-7d212cba and a new country RO via proxy network AS14061 after repeated failures.",
+      "indicators": [
+        "asn:AS14061",
+        "fp:fp-7d212cba",
+        "user:U0033"
+      ],
+      "action": "step_up",
+      "confidence": 0.8,
+      "reasoning": "After seven failed password attempts, someone logged in successfully from a hosting network in Bucharest, Romania, on a device this San Francisco customer has never used. That pattern strongly suggests stolen or guessed credentials, but no identity change or money movement has happened yet and nothing links the device to a confirmed attacker playbook. Strong re-authentication is needed before the session continues.",
+      "plan": [
+        "Require strong out-of-band re-authentication (not SMS alone) before the session proceeds",
+        "Restrict the session to read-only and hold payee additions, profile changes and transfers until verified",
+        "Alert the customer through a trusted channel and offer a password reset",
+        "Escalate to block and freeze sessions if a reset, SIM swap, email change or new payee follows"
+      ],
+      "evidence": [
+        "Login success at 20:21:59Z from fp-7d212cba, a device never seen on this account",
+        "New country RO (Bucharest) versus the usual US/San Francisco on AS7018",
+        "AS14061 is a hosting/proxy network, unlike the customer's normal ISP",
+        "Seven failed logins from the same device between 20:13 and 20:15 preceded the success",
+        "No confirmed-attacker playbook match for the device, and no identity change or payee activity yet"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-11T20:14:10Z login_failed: step_up (Three failed logins in under a minute came from a hosting network in Bucharest, Romania, using a device this customer has never used. The customer normally logs)",
+        "2026-11-11T20:14:29Z login_failed: step_up (Four wrong-password attempts in about a minute came from a hosting network in Bucharest, Romania, on a device this customer has never used. The customer normall)",
+        "2026-11-11T20:14:53Z login_failed: step_up (A burst of five wrong-password attempts in about 90 seconds came from a hosting network in Bucharest, Romania, using a device this San Francisco customer has ne)",
+        "2026-11-11T20:15:11Z login_failed: step_up (A burst of six wrong-password attempts in under two minutes came from a hosting network in Bucharest, Romania, on a device this San Francisco customer has never)",
+        "2026-11-11T20:15:48Z login_failed: step_up (A seventh wrong-password attempt has come from a hosting network in Bucharest, Romania, on a device this San Francisco customer has never used. This looks like )"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 256,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01774",
+      "ts": "2026-11-11T20:29:55Z",
+      "user_id": "U0033",
+      "type": "password_reset_request",
+      "route": "support",
+      "prefilter_score": 0.6,
+      "risk": "medium",
+      "signal": "Account U0033 has a password reset request via support 7 minutes after a new-device login, preceded by a failed-login burst and originating from hosting ASN AS14061 (RO); the watchlist is empty so no playbook match, but the sequence warrants verifying the requester before completing the reset.",
+      "indicators": [
+        "user:U0033",
+        "ip:198.51.100.201",
+        "asn:AS14061",
+        "fp:fp-7d212cba",
+        "net24:198.51.100"
+      ],
+      "action": "block",
+      "confidence": 0.88,
+      "reasoning": "No confirmed attacker playbook matches, so this rests on the account's own sequence. A San Francisco customer saw a burst of failed logins from a hosting network in Romania, then a successful login on a brand-new device, then an agent-assisted password reset 7 minutes later. That is a takeover in progress from unfamiliar access (new country, hosting network, failed-login burst) followed by an identity change, so the reset must not complete.",
+      "plan": [
+        "Deny the password reset and freeze active sessions on U0033",
+        "Do not use SMS step-up for verification; contact the customer through a previously verified channel",
+        "Hold any new payee or transfer activity until the real customer is confirmed",
+        "Add fp-7d212cba and the 198.51.100 network to the watchlist for review"
+      ],
+      "evidence": [
+        "Seven failed logins from AS14061 Bucharest on fp-7d212cba between 20:13 and 20:15",
+        "Successful login and new_device event at 20:21 from the same hosting ASN in RO",
+        "Password reset via support at 20:29, 7 minutes after the new-device login",
+        "Recalled context: customer is based in San Francisco and has never used this device",
+        "Hosting ASN AS14061 differs from the customer's usual country and network type"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-11T20:14:29Z login_failed: step_up (Four wrong-password attempts in about a minute came from a hosting network in Bucharest, Romania, on a device this customer has never used. The customer normall)",
+        "2026-11-11T20:14:53Z login_failed: step_up (A burst of five wrong-password attempts in about 90 seconds came from a hosting network in Bucharest, Romania, using a device this San Francisco customer has ne)",
+        "2026-11-11T20:15:11Z login_failed: step_up (A burst of six wrong-password attempts in under two minutes came from a hosting network in Bucharest, Romania, on a device this San Francisco customer has never)",
+        "2026-11-11T20:15:48Z login_failed: step_up (A seventh wrong-password attempt has come from a hosting network in Bucharest, Romania, on a device this San Francisco customer has never used. This looks like )",
+        "2026-11-11T20:21:59Z login_success: step_up (After seven failed password attempts, someone logged in successfully from a hosting network in Bucharest, Romania, on a device this San Francisco customer has n)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 256,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01775",
+      "ts": "2026-11-11T20:35:35Z",
+      "user_id": "U0033",
+      "type": "payee_added",
+      "route": "txn",
+      "prefilter_score": 0.75,
+      "risk": "medium",
+      "signal": "Account U0033 added first-time payee ACCT-9917403 within 24h of a new-device login (fp-7d212cba) and an identity change, from hosting/proxy ASN AS14061; no watchlist match, so review the payee and recent login before any transfer to it.",
+      "indicators": [
+        "user:U0033",
+        "payee:ACCT-9917403",
+        "fp:fp-7d212cba",
+        "asn:AS14061",
+        "net24:198.51.100"
+      ],
+      "action": "block",
+      "confidence": 0.93,
+      "reasoning": "No confirmed attacker playbook matches, so this rests on the account's own sequence. A San Francisco customer's account saw a burst of failed logins from a hosting network in Bucharest, then a successful login on a never-seen device, then a password reset, and now a first-time payee. That is the full takeover pattern from unfamiliar access (new country, hosting network, failed-login burst), so step-up is not enough.",
+      "plan": [
+        "Block the payee addition and freeze all active sessions for U0033",
+        "Revoke the new device fp-7d212cba and invalidate the password reset",
+        "Hold any transfer to ACCT-9917403 and contact the customer through a known-good channel",
+        "Escalate to the fraud team and add the payee and device to the watchlist for review"
+      ],
+      "evidence": [
+        "Five failed logins at 20:14-20:15 from AS14061 in Bucharest on fp-7d212cba",
+        "Successful login at 20:21:59 and new_device event at 20:22:03 from a country unusual for this San Francisco customer",
+        "password_reset_request at 20:29:55 from the same device and hosting network",
+        "First-time payee ACCT-9917403 added at 20:35:35 from the same device and hosting ASN",
+        "Prior team decisions: step_up on the login events, block on the password reset"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-11T20:14:53Z login_failed: step_up (A burst of five wrong-password attempts in about 90 seconds came from a hosting network in Bucharest, Romania, using a device this San Francisco customer has ne)",
+        "2026-11-11T20:15:11Z login_failed: step_up (A burst of six wrong-password attempts in under two minutes came from a hosting network in Bucharest, Romania, on a device this San Francisco customer has never)",
+        "2026-11-11T20:15:48Z login_failed: step_up (A seventh wrong-password attempt has come from a hosting network in Bucharest, Romania, on a device this San Francisco customer has never used. This looks like )",
+        "2026-11-11T20:21:59Z login_success: step_up (After seven failed password attempts, someone logged in successfully from a hosting network in Bucharest, Romania, on a device this San Francisco customer has n)",
+        "2026-11-11T20:29:55Z password_reset_request: block (No confirmed attacker playbook matches, so this rests on the account's own sequence. A San Francisco customer saw a burst of failed logins from a hosting networ)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 258,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01776",
+      "ts": "2026-11-11T20:48:42Z",
+      "user_id": "U0033",
+      "type": "transfer",
+      "route": "txn",
+      "prefilter_score": 0.8,
+      "risk": "high",
+      "signal": "Account U0033 sent a $3.01 test transfer to newly added payee ACCT-9917403 from device fp-7d212cba via hosting/proxy ASN AS14061 (Bucharest, RO), within 48h of a new-device login and identity change, matching the classic test-then-cash-out pattern; hold further transfers to this payee and verify the customer out-of-band.",
+      "indicators": [
+        "user:U0033",
+        "payee:ACCT-9917403",
+        "fp:fp-7d212cba",
+        "asn:AS14061",
+        "net24:198.51.100"
+      ],
+      "action": "block",
+      "confidence": 0.95,
+      "reasoning": "This San Francisco customer's account saw a burst of failed logins from a hosting network in Bucharest, then a successful login on a never-before-seen device, a password reset, a new payee, and now a small test transfer to that payee. That is the classic takeover sequence from unfamiliar access (new country, hosting network, failed-login burst), so the account should be frozen rather than just challenged.",
+      "plan": [
+        "Block the $3.01 transfer and freeze all active sessions for U0033",
+        "Hold the new payee ACCT-9917403 and block any further transfers to it",
+        "Contact the customer out-of-band on previously verified contact details to confirm and recover the account",
+        "Force a credential reset and review the password reset and payee addition for reversal"
+      ],
+      "evidence": [
+        "Four failed logins from 198.51.100.14 (AS14061, Bucharest) in about 90 seconds on device fp-7d212cba, matching recalled context of six to seven wrong-password attempts",
+        "Successful login at 20:21:59Z and new_device event from the same hosting ASN in Romania, while the customer is based in San Francisco",
+        "Password reset request at 20:29:55Z and payee ACCT-9917403 added at 20:35:35Z, both from the new device",
+        "Current $3.01 test transfer to the new payee at 20:48:42Z, about 34 minutes after the first failed login",
+        "No confirmed attacker playbook match, but the account's own sequence meets the block criteria"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-11T20:15:11Z login_failed: step_up (A burst of six wrong-password attempts in under two minutes came from a hosting network in Bucharest, Romania, on a device this San Francisco customer has never)",
+        "2026-11-11T20:15:48Z login_failed: step_up (A seventh wrong-password attempt has come from a hosting network in Bucharest, Romania, on a device this San Francisco customer has never used. This looks like )",
+        "2026-11-11T20:21:59Z login_success: step_up (After seven failed password attempts, someone logged in successfully from a hosting network in Bucharest, Romania, on a device this San Francisco customer has n)",
+        "2026-11-11T20:29:55Z password_reset_request: block (No confirmed attacker playbook matches, so this rests on the account's own sequence. A San Francisco customer saw a burst of failed logins from a hosting networ)",
+        "2026-11-11T20:35:35Z payee_added: block (No confirmed attacker playbook matches, so this rests on the account's own sequence. A San Francisco customer's account saw a burst of failed logins from a host)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 257,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01781",
+      "ts": "2026-11-11T20:59:42Z",
+      "user_id": "U0033",
+      "type": "transfer",
+      "route": "txn",
+      "prefilter_score": 0.8,
+      "risk": "high",
+      "signal": "Account U0033 sent a $3.63 test transfer to newly added payee ACCT-9917403 from device fp-7d212cba via hosting/proxy ASN AS14061 (Bucharest, RO), within hours of a new-device login and identity change, matching the test-then-cash-out pattern; hold further transfers to this payee and verify the customer out-of-band.",
+      "indicators": [
+        "user:U0033",
+        "payee:ACCT-9917403",
+        "fp:fp-7d212cba",
+        "asn:AS14061",
+        "net24:198.51.100"
+      ],
+      "action": "block",
+      "confidence": null,
+      "reasoning": "Same activity on an account already blocked by decision E01776.",
+      "plan": [
+        "Keep the account blocked",
+        "Attach this event to the open case"
+      ],
+      "evidence": [],
+      "recalled": [],
+      "context": [],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 0,
+      "pattern_hits": 0,
+      "inherited": true,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01784",
+      "ts": "2026-11-11T21:08:21Z",
+      "user_id": "U0033",
+      "type": "transfer",
+      "route": "txn",
+      "prefilter_score": 0.8,
+      "risk": "high",
+      "signal": "Account U0033 is attempting an $8,110 cash-out to newly added payee ACCT-9917403 after prior $3.01 and $3.63 test transfers, all from device fp-7d212cba via hosting/proxy ASN AS14061 in Bucharest, RO, within hours of a new-device login and identity change; hold the transfer and verify the customer out-of-band, though the watchlist is empty so no playbook match is confirmed.",
+      "indicators": [
+        "user:U0033",
+        "payee:ACCT-9917403",
+        "fp:fp-7d212cba",
+        "asn:AS14061",
+        "ip:198.51.100.201"
+      ],
+      "action": "block",
+      "confidence": null,
+      "reasoning": "Same activity on an account already blocked by decision E01776.",
+      "plan": [
+        "Keep the account blocked",
+        "Attach this event to the open case"
+      ],
+      "evidence": [],
+      "recalled": [],
+      "context": [],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 0,
+      "pattern_hits": 0,
+      "inherited": true,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01853",
+      "ts": "2026-11-12T14:19:35Z",
+      "user_id": "U0293",
+      "type": "login_success",
+      "route": "device",
+      "prefilter_score": 0.6,
+      "risk": "medium",
+      "signal": "User U0293 logged in successfully from a new device fp-a3f6fa2b and new country SG using unfamiliar network AS4657.",
+      "indicators": [
+        "user:U0293",
+        "fp:fp-a3f6fa2b",
+        "asn:AS4657"
+      ],
+      "action": "step_up",
+      "confidence": 0.72,
+      "reasoning": "The login came from a new device in a new country (Singapore) on an unfamiliar network, right after a failed login attempt from the same device. The customer normally logs in from Kolkata, India. No identity change, new payee, or money movement has happened yet, and no recalled context links the device or network to a confirmed attacker, so this is suspicious but not yet a proven takeover.",
+      "plan": [
+        "Require strong out-of-band re-authentication before the session continues",
+        "Restrict payee additions and transfers until verification succeeds",
+        "Monitor the account for password resets, SIM swap or email changes, and new payees",
+        "Escalate to block if the device appears in a confirmed attacker playbook or an identity change follows"
+      ],
+      "evidence": [
+        "Login success from new device fp-a3f6fa2b (family fp-a3f), not seen in prior history",
+        "New country SG versus usual IN (Kolkata) and new ASN AS4657",
+        "Failed login at 14:12:57Z from the same device and IP shortly before the success",
+        "No recalled context tying the device, family, or ASN to a confirmed attacker",
+        "No identity change, payee, or transfer activity yet"
+      ],
+      "recalled": [],
+      "context": [],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 0,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01902",
+      "ts": "2026-11-12T22:48:39Z",
+      "user_id": "U0293",
+      "type": "password_reset_request",
+      "route": "support",
+      "prefilter_score": 0.4,
+      "risk": "medium",
+      "signal": "Password reset request on account U0293 (agent-assisted, support channel) came 509 minutes after a new-device login from fp-a3f6fa2b on AS4657 in Singapore, so verify the reset with the customer through a known channel before completing it; the watchlist is empty, so there is no confirmed attacker match.",
+      "indicators": [
+        "user:U0293",
+        "fp:fp-a3f6fa2b",
+        "asn:AS4657",
+        "net24:116.88.131",
+        "country:SG"
+      ],
+      "action": "step_up",
+      "confidence": 0.72,
+      "reasoning": "The account normally logs in from Kolkata, India, but a new device in Singapore logged in after one failed attempt, and about 8.5 hours later an agent-assisted password reset was requested from that same device. No confirmed attacker device or payee matches (watchlist empty), and there is no payee or money movement yet, so this is not yet a clear takeover. The reset should not be completed until the real customer is verified through a known channel.",
+      "plan": [
+        "Pause the agent-assisted password reset until the customer is verified out-of-band via a previously registered phone or email",
+        "Require strong re-authentication before any credential or contact detail change",
+        "Flag the account for heightened monitoring of new payees and transfers, and hold any such action pending verification",
+        "Escalate to block and freeze sessions if verification fails or a SIM swap, email change or new payee follows"
+      ],
+      "evidence": [
+        "Account history is all India (Kolkata) with devices fp-164c1606 and fp-ac03e0e3",
+        "New device fp-a3f6fa2b from Singapore AS4657, a new country and unfamiliar network",
+        "One failed login at 14:12:57Z followed by success at 14:19:35Z from the same device",
+        "Password reset request via support 509 minutes after the new-device login",
+        "Watchlist empty, so no confirmed attacker device, family or payee match",
+        "No payee added or money movement yet",
+        "Prior recalled decision on the 14:19:35Z login was step_up"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-12T14:19:35Z login_success: step_up (The login came from a new device in a new country (Singapore) on an unfamiliar network, right after a failed login attempt from the same device. The customer no)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 51,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01913",
+      "ts": "2026-11-13T00:11:07Z",
+      "user_id": "U0293",
+      "type": "payee_added",
+      "route": "txn",
+      "prefilter_score": 0.95,
+      "risk": "medium",
+      "signal": "Account U0293 added first-time payee ACCT-5830284 at 00:11Z from a new device (fp-a3f6fa2b) within 24h of an identity change, and that payee is already used by 3 other accounts, so hold the payee and require step-up verification before any transfer to it; the watchlist is empty, so this is not a confirmed playbook match.",
+      "indicators": [
+        "user:U0293",
+        "payee:ACCT-5830284",
+        "fp:fp-a3f6fa2b",
+        "asn:AS4657",
+        "net24:116.88.131"
+      ],
+      "action": "block",
+      "confidence": 0.85,
+      "reasoning": "The account normally logs in from Kolkata, India. A new device in Singapore appeared after a failed login, then a password reset was requested through support, and now a first-time payee has been added that 3 other accounts already use. That matches the takeover sequence from unfamiliar access (new device plus new country) followed by an identity change and a new payee, and the shared payee looks like a mule account. There is no confirmed playbook match, but the account's own sequence is enough to block.",
+      "plan": [
+        "Block the payee addition and freeze any transfers to ACCT-5830284",
+        "Terminate active sessions for fp-a3f6fa2b and revoke the pending password reset",
+        "Contact the customer through a verified channel on file (not SMS to a possibly swapped number) to confirm activity",
+        "Add fp-a3f6fa2b, family fp-a3f and payee ACCT-5830284 to the watchlist and review the 3 other accounts using this payee"
+      ],
+      "evidence": [
+        "Account's usual logins are from Kolkata, IN on devices fp-164c1606 and fp-ac03e0e3",
+        "2026-11-12 14:12Z failed login then success from new device fp-a3f6fa2b in Singapore (AS4657), a new country",
+        "2026-11-12 22:48Z password_reset_request via support from the same new device",
+        "2026-11-13 00:11Z first-time payee ACCT-5830284 added, already used by 3 other accounts",
+        "Prior recalled decisions were step_up on the login and reset; the new payee escalates the sequence",
+        "Watchlist is empty, so no confirmed playbook link, but the sequence itself shows takeover in progress"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-12T14:19:35Z login_success: step_up (The login came from a new device in a new country (Singapore) on an unfamiliar network, right after a failed login attempt from the same device. The customer no)",
+        "2026-11-12T22:48:39Z password_reset_request: step_up (The account normally logs in from Kolkata, India, but a new device in Singapore logged in after one failed attempt, and about 8.5 hours later an agent-assisted )"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 105,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01915",
+      "ts": "2026-11-13T00:15:04Z",
+      "user_id": "U0293",
+      "type": "transfer",
+      "route": "txn",
+      "prefilter_score": 0.9,
+      "risk": "medium",
+      "signal": "Hold transfer E01915 on account U0293: a $3.35 test transfer to newly added payee ACCT-5830284 (already linked to 4 accounts) from new device fp-a3f6fa2b within 48h of an identity change, so require step-up verification before any further transfer to this payee; the watchlist is empty, so this is not a confirmed playbook match.",
+      "indicators": [
+        "user:U0293",
+        "payee:ACCT-5830284",
+        "fp:fp-a3f6fa2b",
+        "fam:fp-a3f",
+        "asn:AS4657",
+        "net24:116.88.131"
+      ],
+      "action": "block",
+      "confidence": 0.88,
+      "reasoning": "This account normally logs in from Kolkata, India, but a new device from Singapore appeared after a failed login, then a password reset was requested through support, then a new payee was added, and now a small test transfer goes to that payee. That is the classic takeover sequence from unfamiliar access, and the payee is already linked to 4 other accounts, which suggests a mule. There is no confirmed playbook match, but the account's own sequence justifies blocking.",
+      "plan": [
+        "Block transfer E01915 and freeze active sessions for U0293",
+        "Disable the new payee ACCT-5830284 and the device fp-a3f6fa2b",
+        "Contact the customer through a previously verified channel to confirm and restore access",
+        "Escalate payee ACCT-5830284 and the fp-a3f family to the fraud team for mule investigation"
+      ],
+      "evidence": [
+        "New device fp-a3f6fa2b from Singapore; the account's history is all Kolkata, India",
+        "Failed login then success from the same device within 7 minutes",
+        "Password reset request via support about 8.5h later from the same device",
+        "Payee ACCT-5830284 added 2026-11-13T00:11Z, linked to 4 accounts",
+        "$3.35 test transfer to the new payee 4 minutes after it was added",
+        "Recalled context: prior payee_added event was already judged block"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-12T14:19:35Z login_success: step_up (The login came from a new device in a new country (Singapore) on an unfamiliar network, right after a failed login attempt from the same device. The customer no)",
+        "2026-11-12T22:48:39Z password_reset_request: step_up (The account normally logs in from Kolkata, India, but a new device in Singapore logged in after one failed attempt, and about 8.5 hours later an agent-assisted )",
+        "2026-11-13T00:11:07Z payee_added: block (The account normally logs in from Kolkata, India. A new device in Singapore appeared after a failed login, then a password reset was requested through support, )"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 155,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    },
+    {
+      "event_id": "E01949",
+      "ts": "2026-11-13T04:59:45Z",
+      "user_id": "U0293",
+      "type": "transfer",
+      "route": "txn",
+      "prefilter_score": 0.9,
+      "risk": "high",
+      "signal": "Hold transfer E01949 on account U0293: a $6,600 transfer (about 2,000x the typical $3) to payee ACCT-5830284 is a cash-out pattern. It follows a test transfer to the same payee, a payee added at 00:11Z, and a new device (fp-a3f6fa2b) within 48h of an identity change, and the payee is shared with 3 other accounts. The watchlist is empty, so this is not a confirmed playbook match; the risk rating rests on the pattern alone.",
+      "indicators": [
+        "user:U0293",
+        "payee:ACCT-5830284",
+        "fp:fp-a3f6fa2b",
+        "fp-family:fp-a3f",
+        "asn:AS4657",
+        "net24:116.88.131",
+        "country:SG"
+      ],
+      "action": "block",
+      "confidence": 0.93,
+      "reasoning": "No confirmed attacker playbook matches here, so this rests on the account's own sequence, which is a takeover in progress. A new device appeared in Singapore (the customer normally logs in from Kolkata, India) after a failed login, then a password reset went through support, then a new payee was added and tested with $3.35. This $6,600 transfer to that payee, about 2,000x the typical amount, is the cash-out step, and the payee is also shared with 3 other accounts.",
+      "plan": [
+        "Block transfer E01949 and hold the funds",
+        "Freeze active sessions for U0293 and the Singapore device fp-a3f6fa2b",
+        "Contact the customer through a verified channel on file, not SMS, to confirm the activity and reset credentials",
+        "Flag payee ACCT-5830284 and review the 3 other accounts linked to it"
+      ],
+      "evidence": [
+        "New device fp-a3f6fa2b from Singapore, while the account normally logs in from Kolkata, India",
+        "Failed login then success from the same device and IP on 2026-11-12",
+        "Password reset requested via support at 22:48Z, about 8.5h after the new device appeared",
+        "Payee ACCT-5830284 added at 00:11Z and tested with a $3.35 transfer at 00:15Z",
+        "$6,600 transfer vs a typical $3, to the same payee",
+        "Payee shared with 3 other accounts",
+        "Prior team decisions on the payee_added and test transfer events were block"
+      ],
+      "recalled": [],
+      "context": [
+        "2026-11-12T14:19:35Z login_success: step_up (The login came from a new device in a new country (Singapore) on an unfamiliar network, right after a failed login attempt from the same device. The customer no)",
+        "2026-11-12T22:48:39Z password_reset_request: step_up (The account normally logs in from Kolkata, India, but a new device in Singapore logged in after one failed attempt, and about 8.5 hours later an agent-assisted )",
+        "2026-11-13T00:11:07Z payee_added: block (The account normally logs in from Kolkata, India. A new device in Singapore appeared after a failed login, then a password reset was requested through support, )",
+        "2026-11-13T00:15:04Z transfer: block (This account normally logs in from Kolkata, India, but a new device from Singapore appeared after a failed login, then a password reset was requested through su)"
+      ],
+      "meko_context": null,
+      "watchlist": [],
+      "context_tokens_est": 205,
+      "pattern_hits": 0,
+      "inherited": false,
+      "memory_id": null,
+      "message_id": null
+    }
+  ]
+}

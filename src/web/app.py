@@ -18,6 +18,8 @@ from fastapi.responses import FileResponse
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNS_DIR = ROOT / "runs"
+# Committed copies of the headline runs, so a fresh clone shows the demo without API keys.
+RECORDED_DIR = ROOT / "demo" / "recorded"
 DATA_DIR = ROOT / "data"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -47,16 +49,17 @@ def _load_run_file(path: Path) -> dict[str, Any] | None:
 
 
 def _run_files() -> dict[str, Path]:
-    """Map run_id -> file path for every valid run file on disk."""
+    """Map run_id -> file path for every valid run file on disk (recorded first, live runs win)."""
     out: dict[str, Path] = {}
-    if not RUNS_DIR.is_dir():
-        return out
-    for p in RUNS_DIR.glob("*.json"):
-        if p.name.endswith(".explanations.json"):
+    for d in (RECORDED_DIR, RUNS_DIR):
+        if not d.is_dir():
             continue
-        data = _load_run_file(p)
-        if data is not None and isinstance(data.get("run_id"), str):
-            out[data["run_id"]] = p
+        for p in d.glob("*.json"):
+            if p.name.endswith(".explanations.json"):
+                continue
+            data = _load_run_file(p)
+            if data is not None and isinstance(data.get("run_id"), str):
+                out[data["run_id"]] = p
     return out
 
 

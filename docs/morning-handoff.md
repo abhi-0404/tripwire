@@ -92,6 +92,6 @@ uv run uvicorn web.app:app --app-dir src --host 127.0.0.1 --port 8765   # dashbo
    - Google retired `gemini-2.5-pro`; the smart tier now uses `gemini-3.8-flash` (audit log A-026).
 3. **Look at the dashboard in a browser** (command above) before recording.
 4. **AMP allow list** is tied to your current public IP. If it changes, re-run `uv run python -m tripwire.setup_meko --amp <new ip>`, or use the SQLite fallback.
-5. **Public GitHub repo:** say when to create and push it. `runs/` is gitignored, so decide whether to commit a recorded copy of the final runs for the demo (suggested: `demo/recorded/`).
+5. **Public GitHub repo:** say when to create and push it. The headline runs are now committed in `demo/recorded/`, after a scan for emails, keys and the AMP password. The dashboard serves them on a fresh clone with no keys (see the README section "Try it without any keys").
 6. **Two stale audit reports** in `docs/audit/` come from the old data (`shared-20261211-032435-ae69.md`, `shared-20261211-043319-a2ab.md`). OK to delete?
 7. **HackerEarth:** registration, demo video (<5 min, storyboard in `demo/script.md`) and submission, due Jan 17, 2027, 11:59 PM PT.

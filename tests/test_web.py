@@ -106,6 +106,7 @@ def test_explanations_object_and_string(tmp_path, monkeypatch):
     expl = {"E1": {"headline": "h", "what_we_did": "blocked"}, "E2": "plain text"}
     (runs / "replay-x.explanations.json").write_text(json.dumps(expl), encoding="utf-8")
     monkeypatch.setattr(web_app, "RUNS_DIR", runs)
+    monkeypatch.setattr(web_app, "RECORDED_DIR", tmp_path / "no-recorded")
     r = client.get("/api/runs/replay-x")
     assert r.status_code == 200
     body = r.json()
@@ -114,3 +115,12 @@ def test_explanations_object_and_string(tmp_path, monkeypatch):
     listed = client.get("/api/runs").json()
     assert [s["run_id"] for s in listed] == ["replay-x"]
     assert listed[0]["mode"] == "replay" and listed[0]["event_store"] == "LocalStore"
+
+
+def test_fresh_clone_shows_recorded_runs(tmp_path, monkeypatch):
+    """With no runs/ folder (a fresh clone), the committed demo/recorded runs are served."""
+    monkeypatch.setattr(web_app, "RUNS_DIR", tmp_path / "missing")
+    ids = {r["run_id"] for r in _runs()}
+    assert {"shared-20261211-053512-e250", "isolated-20261211-052540-4427"} <= ids
+    shared = client.get("/api/runs/shared-20261211-053512-e250").json()
+    assert shared["score"]["blocked_before_takeover"] == 3 and shared["score"]["n_false_blocks"] == 0
