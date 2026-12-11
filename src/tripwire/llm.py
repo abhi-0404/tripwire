@@ -31,10 +31,13 @@ GEMINI_MODELS: dict[Tier, str] = {
 }
 # Account-level limits that will not clear within a run (not rate limits, which are transient).
 HARD_LIMIT_MARKERS = re.compile(r"reached your specified API usage limits|credit balance is too low", re.I)
-# Transient server-side errors worth a short retry (not 429 quota errors, not bad requests).
-TRANSIENT_MARKERS = re.compile(r"\b(500|502|503|504|529)\b|UNAVAILABLE|overloaded|InternalServerError|"
-                               r"ServerError|Timeout|timed out|ConnectionError|APIConnectionError", re.I)
-RETRY_DELAYS_S = tuple(float(x) for x in os.environ.get("TRIPWIRE_RETRY_DELAYS", "3,8,20,45").split(","))
+# Transient errors worth a short retry on the SAME key: server overload/5xx, timeouts, and per-minute
+# rate limits (429). Waiting respects the limit; keys are never rotated to get around a quota.
+TRANSIENT_MARKERS = re.compile(r"\b(429|500|502|503|504|529)\b|RESOURCE_EXHAUSTED|rate_limit|UNAVAILABLE|"
+                               r"overloaded|InternalServerError|ServerError|Timeout|timed out|ConnectionError|"
+                               r"APIConnectionError", re.I)
+GEMINI_THINKING_HEADROOM = int(os.environ.get("GEMINI_THINKING_HEADROOM", "12000"))
+RETRY_DELAYS_S =tuple(float(x) for x in os.environ.get("TRIPWIRE_RETRY_DELAYS", "3,8,20,45").split(","))
 # USD per 1M tokens (input, output). Claude: first-party list prices. Gemini: env-tunable estimate.
 PRICES: dict[str, tuple[float, float]] = {
     "claude-haiku-5-5": (0.10, 0.50),
@@ -229,7 +232,9 @@ class LLM:
                 system_instruction=system,
                 response_mime_type="application/json",
                 response_json_schema=schema,
-                max_output_tokens=max_tokens,
+                # On Gemini thinking models the limit includes thinking tokens: leave room for both,
+                # or the JSON answer is cut off (billing is for tokens used, not the limit).
+                max_output_tokens=max_tokens + GEMINI_THINKING_HEADROOM,
             ),
         )
         latency = time.perf_counter() - t0

@@ -84,7 +84,9 @@ async def bench(replay_from: str, n: int, modes: list[str]) -> dict[str, Any]:
             if res.get("aborted"):
                 # A partial run is not comparable: stop if it was the spend cap, otherwise skip it.
                 print(f"run {i + 1}/{n} {m}: aborted ({res['aborted']}), excluded", flush=True)
-                if "SpendCapReached" in res["aborted"]:
+                # Limits that outlast the retries (spend cap, quota, account limit) will fail every later run too.
+                if any(s in res["aborted"] for s in ("SpendCapReached", "RESOURCE_EXHAUSTED", "usage limits",
+                                                     "not configured; gemini: ClientError: 429")):
                     stopped = res["aborted"]
                     break
                 continue
