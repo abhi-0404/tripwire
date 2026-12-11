@@ -18,23 +18,26 @@ run's conversation in a second tab, browser zoom 110%.
 
 ## 1:15-2:30 Wave 1: loud attack, the team learns
 - Click A01 (wave 1). Password spraying from a hosting network: everyone catches it.
-- Show the analyst confirmation and the learned playbook card: "attacker-owned device family fp-mx7, mule
-  payee ACCT-MULE-12".
+- Show the analyst confirmation and the learned playbook card (run `shared-20261211-053512-e250`): "device
+  family fp-a3f, AS9009, net 203.0.113, password reset after a new-device login".
 - Point out: the playbook is written by an agent but only after a human confirmed the case. Noise never
   becomes knowledge.
 
 ## 2:30-3:30 Wave 2: the same crew comes back quietly
 - Click A05: no password spraying, home-ISP address, a city in the victim's own country.
-- Without shared memory: the agents see "a new phone", allow it, and block only later (show the chip row).
-- With Meko: the device agent's watchlist (from shared knowledge) flags the fp-mx7 device at the first login,
-  and the case agent blocks it. Show the decision trace panel: the recalled playbook line, the reasoning and the
-  plain-English explanation. "Anyone can answer why the agent did that in under two minutes."
-- Control: crew C2 (new infrastructure) is caught the same way in both modes. Memory helps where it should,
-  not everywhere.
+- Without shared memory (`isolated-20261211-052540-4427`): the agents see "a customer replacing a phone".
+  A05 is stepped up but **never blocked**; A07 is blocked only at step 4 (show the chip rows).
+- With Meko (`shared-20261211-053512-e250`): the device agent's watchlist (from shared knowledge) flags the
+  fp-a3f device family at the first login, and the case agent **blocks both at step 2**. Show the decision trace
+  panel: the recalled playbook line, the reasoning and the plain-English explanation. "Anyone can answer why the
+  agent did that in under two minutes."
+- The honest part: a legitimate customer (U0241) does the same new phone, SIM swap, new payee sequence. Both
+  modes step them up and never block them (0 false blocks). Memory blocks the attacker, not the pattern.
 
 ## 3:30-4:10 Proof, not anecdotes
-- Benchmark table (docs/benchmark-results.md): 10 runs per mode on the same inputs: attacks blocked before
-  takeover, first-block step, false positives, tokens, cost.
+- Benchmark table (docs/benchmark-results.md): attacks blocked before takeover, first-block step, false
+  blocks, tokens, cost per mode on the same inputs. NOTE: today it holds 1 completed round (the Claude key hit
+  its account limit); re-run the 10-run benchmark with the new key before recording.
 - Token chart: pasting all team context into every prompt grows with every decision; Meko retrieval stays flat.
 
 ## 4:10-4:30 Close

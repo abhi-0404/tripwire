@@ -3,10 +3,10 @@
 ## TL;DR
 - **Tripwire works end to end:** synthetic bank stream, prefilter, signal agents (Gemini and Claude), case agent, Meko shared memory, decision traces, analyst confirmation, playbooks promoted to a shared datapack, an explainer, an audit artifact in Meko, a dashboard and a benchmark.
 - **Headline (live runs, same data and prompts):** with Meko shared memory, both quiet wave-2 attacks (A05, A07) are **blocked at step 2** (the attacker's first login). Without shared memory, A05 is **never blocked** (only stepped up) and A07 is blocked at step 4. Both modes have **0 false blocks**.
-- **Tests:** 59 passed (`uv run pytest tests/ -q`). Two independent Opus reviewer passes ran; every high finding is fixed (audit log A-012 to A-024).
+- **Tests:** 61 passed (`uv run pytest tests/ -q`). Two independent Opus reviewer passes ran; every high finding is fixed (audit log A-012 to A-024).
 - **Budgets:**
   - Meko: 765 of the 779-call cap used. Only 14 calls are left, so **no more live shared runs are possible without new credits**.
-  - LLM: see the current figure in `runs/llm_spend.json`, against the $25 cap.
+  - LLM: $5.27 of the $25 code cap. The Claude key itself is blocked by its own console limit (see "Waiting for you").
 - **Nothing pushed.** All work is in local commits on `main`.
 
 ## What was built and verified
@@ -39,14 +39,37 @@ The isolated run also covered A06 (blocked at step 3) and two more hard-negative
 
 Shared run: 90 Meko calls, 3 playbooks learned, $0.32 of LLM spend.
 
-## Benchmark (10 runs per mode)
-PENDING: being filled in from `runs/bench-final.log`, `docs/benchmark-results.md`.
+## Benchmark
+**Partial: 1 round.** Details are in [benchmark-results.md](benchmark-results.md).
+
+| Metric | Isolated | Broadcast | Replay |
+|---|---|---|---|
+| Attacks blocked before takeover | 2 of 3 | 3 of 3 | did not complete |
+| Quiet wave-2 attacks, mean first-block step | 4.5 | 2 | did not complete |
+| False blocks | 0 | 0 | did not complete |
+| Context tokens per decision | 121 | 1,508 | did not complete |
+
+The live Meko run averaged 883 context tokens per decision.
+
+**What stopped it:**
+1. The Claude key reached its account limit (A-025).
+2. The Gemini-only fallback then failed:
+   - `gemini-2.5-pro` was retired (A-026).
+   - Gemini thinking tokens cut the JSON answer off. Fixed by leaving room in the output limit.
+   - Gemini 503 "high demand" persisted through the retries.
+
+**Fixes now in place:**
+- A vendor is switched off after an account limit.
+- Temporary errors and rate limits are retried with backoff, on the same key.
+- The benchmark stops cleanly on limits that outlast the retries.
+
+To finish, run with a working Claude key: `uv run python -m tripwire.bench --replay-from shared-20261211-053512-e250 --runs 10`. Expected cost is about $8-12.
 
 ## Exact commands
 ```powershell
 cd d:\personal\hackathons\contextcon
 uv sync
-uv run pytest tests/ -q                                            # 59 tests, offline
+uv run pytest tests/ -q                                            # 61 tests, offline
 uv run python -m tripwire.pipeline --mode isolated --attack A01 --attack A05 --attack A07 --user U0241   # baseline, no Meko
 uv run python -m tripwire.pipeline --mode shared   --attack A01 --attack A05 --attack A07 --user U0241   # with Meko (about 90 calls)
 uv run python -m tripwire.explain shared-20261211-053512-e250      # explanations, audit report and Meko artifact
@@ -65,7 +88,8 @@ uv run uvicorn web.app:app --app-dir src --host 127.0.0.1 --port 8765   # dashbo
 
 ## Waiting for you
 1. **Meko credits.** Ask on the Meko Discord for more quota. It is needed for any further live shared run, the demo recording live, and a full-stream run.
-2. **Claude key with the $25 cap**, when you have it: put it in `.env` as ANTHROPIC_API_KEY. The code also enforces `LLM_SPEND_CAP_USD=25`.
+2. **Claude key: BLOCKER.** The current key hit its own console usage limit (about $5 spent; "You will regain access on 2027-01-01"). The benchmark therefore ran on Gemini only (`TRIPWIRE_DISABLE_CLAUDE=1`). Put the new key with the $25 cap in `.env` as ANTHROPIC_API_KEY. The code also enforces `LLM_SPEND_CAP_USD=25`. With the new key, re-run the benchmark to get the Claude numbers that match the live run.
+   - Google retired `gemini-2.5-pro`; the smart tier now uses `gemini-3.8-flash` (audit log A-026).
 3. **Look at the dashboard in a browser** (command above) before recording.
 4. **AMP allow list** is tied to your current public IP. If it changes, re-run `uv run python -m tripwire.setup_meko --amp <new ip>`, or use the SQLite fallback.
 5. **Public GitHub repo:** say when to create and push it. `runs/` is gitignored, so decide whether to commit a recorded copy of the final runs for the demo (suggested: `demo/recorded/`).
