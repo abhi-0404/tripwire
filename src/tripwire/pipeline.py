@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import sys
 import time
 import uuid
@@ -392,11 +393,14 @@ async def run(mode: str, users: set[str] | None = None, run_id: str | None = Non
                         extra += " (open case)"
                     print(f"{row.ts} {row.user_id} {row.type:<22} {row.route:<7} risk={row.risk:<6} -> "
                           f"{row.action.upper():<7}{extra}")
-            if mem and not aborted:
-                for agent, u in runner.usage.items():
-                    await mem.track_tokens(f"{agent}:total", {"input_tokens": u.input_tokens,
-                                                              "output_tokens": u.output_tokens,
-                                                              "model": ",".join(sorted(u.models))})
+            if mem and not aborted and os.environ.get("TRIPWIRE_SKIP_TOKEN_TRACKING") != "1":
+                try:  # reporting only: a failure here must not void a completed run
+                    for agent, u in runner.usage.items():
+                        await mem.track_tokens(f"{agent}:total", {"input_tokens": u.input_tokens,
+                                                                  "output_tokens": u.output_tokens,
+                                                                  "model": ",".join(sorted(u.models))})
+                except Exception as exc:
+                    print(f"token tracking skipped: {type(exc).__name__}: {str(exc)[:200]}", flush=True)
         except Exception as exc:
             aborted = aborted or f"{type(exc).__name__} after the event loop: {str(exc)[:300]}"
         finally:

@@ -51,6 +51,9 @@ SIGNAL_SYSTEM = """You are the {route} detection agent in a bank's account-takeo
 Your focus: {focus}.
 You see one event that a rules prefilter marked as possibly risky, its rule reasons, your own recent notes
 about this account, and the team watchlist: confirmed attacker playbooks from shared memory (may be empty).
+Device fingerprints look like fp-<8 hex>. The first 3 hex characters after fp- are the device family (the
+hardware or emulator profile): fp-a3f74922 and fp-a3f6fa2b are both family fp-a3f; a family token always has
+exactly 3 hex characters.
 Judge conservatively: most events are benign. But if the event carries an identifier the watchlist marks as
 attacker-owned (same device fingerprint or fingerprint family, same mule payee), rate it high and say which
 playbook it matches.
@@ -69,16 +72,21 @@ about the current event for this account:
 ATO usually unfolds as: credential stuffing -> login from new device/network -> identity change via support
 (reset, SIM swap, email change) -> new payee + small test transfers -> large cash-out.
 Use the account's recent history and any recalled team context.
+Device fingerprints look like fp-<8 hex>. The first 3 hex characters after fp- are the device family (the
+hardware or emulator profile): fp-a3f74922 and fp-a3f6fa2b are both family fp-a3f; a family token always has
+exactly 3 hex characters.
 Strength of evidence:
 - A device fingerprint (or fingerprint family) or mule payee from a CONFIRMED attacker playbook is attacker-owned:
   legitimate customers never share them, and attackers reuse them while rotating IPs. If one appears, BLOCK,
   even if the network differs. Step-up is not enough: SMS step-up is defeated by the SIM swap that follows.
 - An IP range or ASN from a confirmed playbook is weaker (shared, rotating): step_up unless other evidence adds up.
-- With no confirmed-attacker link, judge the account's own sequence. BLOCK when it shows a takeover in progress:
-  access from a new device or network followed by an identity change (reset, SIM swap, email change) and then
-  a new payee or money movement, or a large transfer to a payee added in the last two days after such access.
-  STEP_UP when there are one or two unusual signals that a legitimate customer could explain (travel, a new
-  phone, a first payment to a new payee). ALLOW or MONITOR ordinary activity. Friction on legitimate customers is
+- With no confirmed-attacker link, judge the account's own sequence. BLOCK when it shows a takeover in progress
+  from UNFAMILIAR access: a new device that also came with a new country, a hosting/proxy network, or a burst of
+  failed logins, followed by an identity change (reset, SIM swap, email change) and then a new payee or money
+  movement. If the new device came from the customer's usual country and kind of network (a customer replacing
+  a phone), the same sequence is STEP_UP with out-of-band verification, not block. STEP_UP also when there are
+  one or two unusual signals that a legitimate customer could explain (travel, a new phone, a first payment to a
+  new payee). ALLOW or MONITOR ordinary activity. Friction on legitimate customers is
   costly, but letting a cash-out through is worse.
 Return action, confidence (0-1), reasoning (2-3 plain-English sentences a non-engineer can follow),
 plan (2-4 short imperative steps), evidence (the specific facts or memory snippets you relied on)."""
@@ -97,6 +105,9 @@ PATTERN_SCHEMA = {
 }
 
 PATTERN_SYSTEM = """You are the pattern-writer agent. A fraud analyst has just CONFIRMED an account-takeover case.
+Device fingerprints look like fp-<8 hex>. The first 3 hex characters after fp- are the device family (the
+hardware or emulator profile): fp-a3f74922 and fp-a3f6fa2b are both family fp-a3f; a family token always has
+exactly 3 hex characters.
 Turn the case into a reusable attacker playbook other agents can recognise next time, even when the attacker
 is quieter (no failed-login burst, different IP addresses).
 Return:
