@@ -53,3 +53,36 @@ def test_account_limit_disables_vendor_for_the_run(tmp_path):
         r = llm.complete_json(system="s", user="u", schema=SIGNAL_SCHEMA, prefer="claude")
         assert r.vendor == "gemini"
     assert calls["claude"] == 1 and llm.disabled == {"claude"}
+
+
+def test_transient_errors_are_retried_but_bad_requests_are_not(tmp_path, monkeypatch):
+    from tripwire import llm as llm_mod
+    from tripwire.agents import SIGNAL_SCHEMA
+    from tripwire.llm import LLM, SpendLedger
+
+    monkeypatch.setattr(llm_mod, "RETRY_DELAYS_S", (0, 0))
+    llm = LLM.__new__(LLM)
+    llm._claude, llm._gemini, llm.disabled = None, object(), set()
+    llm.ledger = SpendLedger(25, tmp_path / "spend.json")
+    seq = iter([RuntimeError("503 UNAVAILABLE. high demand"), RuntimeError("503 UNAVAILABLE")])
+    ok = LLMResult({"risk": "low", "signal": "s", "indicators": []}, "gemini-2.5-flash", "gemini", 1, 1, 0.1)
+
+    def gemini(*a):
+        err = next(seq, None)
+        if err:
+            raise err
+        return ok
+
+    llm._call_gemini = gemini
+    assert llm.complete_json(system="s", user="u", schema=SIGNAL_SCHEMA, prefer="gemini") is ok
+
+    n = {"calls": 0}
+
+    def bad(*a):
+        n["calls"] += 1
+        raise RuntimeError("400 INVALID_ARGUMENT")
+
+    llm._call_gemini = bad
+    with pytest.raises(LLMError):
+        llm.complete_json(system="s", user="u", schema=SIGNAL_SCHEMA, prefer="gemini")
+    assert n["calls"] == 1

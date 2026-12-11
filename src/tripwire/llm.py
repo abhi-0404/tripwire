@@ -31,6 +31,10 @@ GEMINI_MODELS: dict[Tier, str] = {
 }
 # Account-level limits that will not clear within a run (not rate limits, which are transient).
 HARD_LIMIT_MARKERS = re.compile(r"reached your specified API usage limits|credit balance is too low", re.I)
+# Transient server-side errors worth a short retry (not 429 quota errors, not bad requests).
+TRANSIENT_MARKERS = re.compile(r"\b(500|502|503|504|529)\b|UNAVAILABLE|overloaded|InternalServerError|"
+                               r"ServerError|Timeout|timed out|ConnectionError|APIConnectionError", re.I)
+RETRY_DELAYS_S = tuple(float(x) for x in os.environ.get("TRIPWIRE_RETRY_DELAYS", "3,8,20,45").split(","))
 # USD per 1M tokens (input, output). Claude: first-party list prices. Gemini: env-tunable estimate.
 PRICES: dict[str, tuple[float, float]] = {
     "claude-haiku-5-5": (0.10, 0.50),
@@ -147,6 +151,19 @@ class LLM:
             return False
         return (self._claude if vendor == "claude" else self._gemini) is not None
 
+    def _call_with_retry(self, vendor: Vendor, *args: Any) -> LLMResult:
+        """Retry only transient server-side errors (overload, 5xx, timeouts), with backoff.
+        Account limits, invalid keys and bad requests fail at once."""
+        call = self._call_claude if vendor == "claude" else self._call_gemini
+        for delay in (*RETRY_DELAYS_S, None):
+            try:
+                return call(*args)
+            except Exception as exc:
+                if delay is None or not TRANSIENT_MARKERS.search(f"{type(exc).__name__} {exc}"):
+                    raise
+                time.sleep(delay)
+        raise AssertionError("unreachable")
+
     def complete_json(
         self,
         *,
@@ -163,9 +180,7 @@ class LLM:
         for vendor in order:
             while self.available(vendor):
                 try:
-                    result = (self._call_claude if vendor == "claude" else self._call_gemini)(
-                        system, user, schema, tier, max_tokens
-                    )
+                    result = self._call_with_retry(vendor, system, user, schema, tier, max_tokens)
                     self.ledger.add(result.cost_usd)  # paid for even if the output turns out invalid
                     result.data = validate(result.data, schema)
                 except Exception as exc:  # vendor failure or invalid output: try the other one
