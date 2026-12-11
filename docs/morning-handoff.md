@@ -7,7 +7,7 @@
 - **Budgets:**
   - Meko: 766 of the 779-call cap used. Only 13 calls are left, so **no more live shared runs are possible without new credits**.
   - LLM: $5.27 of the $25 code cap (a lower bound: until the latest fix, calls that returned unusable output were not charged to the ledger). The Claude key itself is blocked by its own console limit (see "Waiting for you").
-- **Nothing pushed.** All work is in local commits on `main`.
+- **Pushed** to the public repo https://github.com/abhi-0404/tripwire (created 2026-12-11 on request).
 
 ## What was built and verified
 
@@ -92,5 +92,5 @@ uv run uvicorn web.app:app --app-dir src --host 127.0.0.1 --port 8765   # dashbo
    - Google retired `gemini-2.5-pro`; the smart tier now uses `gemini-3.8-flash` (audit log A-026).
 3. **Look at the dashboard in a browser** (command above) before recording.
 4. **AMP allow list** is tied to your current public IP. If it changes, re-run `uv run python -m tripwire.setup_meko --amp <new ip>`, or use the SQLite fallback.
-5. **Public GitHub repo:** say when to create and push it. The headline runs are now committed in `demo/recorded/`, after a scan for emails, keys and the AMP password. The dashboard serves them on a fresh clone with no keys (see the README section "Try it without any keys").
+5. **Public GitHub repo:** done, https://github.com/abhi-0404/tripwire. The headline runs are now committed in `demo/recorded/`, after a scan for emails, keys and the AMP password. The dashboard serves them on a fresh clone with no keys (see the README section "Try it without any keys").
 6. **HackerEarth:** registration, demo video (<5 min, storyboard in `demo/script.md`) and submission, due Jan 17, 2027, 11:59 PM PT.

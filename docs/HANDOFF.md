@@ -16,7 +16,7 @@ Both modes had 0 false blocks on legitimate customers who show the same new-phon
 1. **Claude key:** it reached its own console usage limit. Put the new key in `.env`, then finish the benchmark (`uv run python -m tripwire.bench --replay-from shared-20261211-053512-e250 --runs 10`). It currently holds 1 round.
 2. **Meko quota:** 766 of 779 calls used. Ask for Discord credits before any new live shared run.
 3. **Browser check:** look at the dashboard before recording the demo video.
-4. **Publishing:** create the public repo, push it, and submit on HackerEarth (due Jan 17, 2027).
+4. **Publishing:** the public repo is live at https://github.com/abhi-0404/tripwire (created and pushed 2026-12-11). Still to do: submit on HackerEarth (due Jan 17, 2027).
 
 ## Where things are
 | Path | What |
