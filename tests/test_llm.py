@@ -31,3 +31,25 @@ def test_cost_uses_price_table():
     r = LLMResult({}, "claude-sonnet-5-5", "claude", 1_000_000, 100_000, 0.1)
     assert r.cost_usd == pytest.approx(2.0 + 1.0)
     assert LLMResult({}, "unknown-model", "claude", 10, 10, 0.1).cost_usd == 0.0
+
+
+def test_account_limit_disables_vendor_for_the_run(tmp_path):
+    from tripwire.agents import SIGNAL_SCHEMA
+    from tripwire.llm import LLM, SpendLedger
+
+    llm = LLM.__new__(LLM)  # no real clients: both vendor calls are stubbed
+    llm._claude, llm._gemini, llm.disabled = object(), object(), set()
+    llm.ledger = SpendLedger(25, tmp_path / "spend.json")
+    calls = {"claude": 0}
+
+    def claude(*a):
+        calls["claude"] += 1
+        raise RuntimeError("400 You have reached your specified API usage limits.")
+
+    llm._call_claude = claude
+    llm._call_gemini = lambda *a: LLMResult({"risk": "low", "signal": "s", "indicators": []},
+                                            "gemini-2.5-flash", "gemini", 10, 10, 0.1)
+    for _ in range(3):
+        r = llm.complete_json(system="s", user="u", schema=SIGNAL_SCHEMA, prefer="claude")
+        assert r.vendor == "gemini"
+    assert calls["claude"] == 1 and llm.disabled == {"claude"}

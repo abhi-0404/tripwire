@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Any, Literal
@@ -25,8 +26,11 @@ Tier = Literal["fast", "smart"]
 CLAUDE_MODELS: dict[Tier, str] = {"fast": "claude-haiku-5-5", "smart": "claude-sonnet-5-5"}
 GEMINI_MODELS: dict[Tier, str] = {
     "fast": os.environ.get("GEMINI_FAST_MODEL", "gemini-2.5-flash"),
-    "smart": os.environ.get("GEMINI_SMART_MODEL", "gemini-2.5-pro"),
+    # gemini-2.5-pro was retired (404, 2026-12-11); 3.8 flash is the strongest model that answers.
+    "smart": os.environ.get("GEMINI_SMART_MODEL", "gemini-3.8-flash"),
 }
+# Account-level limits that will not clear within a run (not rate limits, which are transient).
+HARD_LIMIT_MARKERS = re.compile(r"reached your specified API usage limits|credit balance is too low", re.I)
 # USD per 1M tokens (input, output). Claude: first-party list prices. Gemini: env-tunable estimate.
 PRICES: dict[str, tuple[float, float]] = {
     "claude-haiku-5-5": (0.10, 0.50),
@@ -124,6 +128,9 @@ class LLM:
         self._gemini = None
         self._next_gemini_client()
         self.ledger = SpendLedger(float(os.environ.get("LLM_SPEND_CAP_USD", "25")))
+        # A vendor whose account limit is reached stays off for this process (no retry on every call).
+        self.disabled: set[Vendor] = {v for v in ("claude", "gemini")
+                                      if os.environ.get(f"TRIPWIRE_DISABLE_{v.upper()}") == "1"}
 
     def _next_gemini_client(self) -> None:
         self._gemini = None
@@ -136,6 +143,8 @@ class LLM:
                 return
 
     def available(self, vendor: Vendor) -> bool:
+        if vendor in self.disabled:
+            return False
         return (self._claude if vendor == "claude" else self._gemini) is not None
 
     def complete_json(
@@ -165,6 +174,8 @@ class LLM:
                     if vendor == "gemini" and ("API_KEY_INVALID" in msg or "PERMISSION_DENIED" in msg):
                         self._next_gemini_client()  # invalid key: try the next configured key
                         continue
+                    if HARD_LIMIT_MARKERS.search(msg):
+                        self.disabled.add(vendor)
                     break
                 result.errors = errors
                 result.fallback_from = prefer if vendor != prefer else None
